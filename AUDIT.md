@@ -178,6 +178,27 @@ audited before it was changed. `LICENSE`, `.makefun/freshness.json` and
   `app/`, `screenshots/`, `out/` or the root. No external scratch file is part
   of the deliverable.
 
+## Final acceptance checklist
+
+- The app has 110 sourced offers and every row has a direct merchant link.
+- The hero count, dossier count and capture count all agree on 110.
+- The category filters include the new Laptops and Board games groups.
+- Search works from typed input and from a deterministic query route.
+- Every screenshot in `shots.json` exists and was regenerated from this build.
+- No captured page reported a console error or horizontal overflow.
+- The first-load payload stays inside the eight-file ceiling.
+- No source file still contains a `https://link.amazon/` merchant URL.
+- The five repaired canonical links are asserted by the preflight.
+- The ten curated deal IDs are asserted by the preflight.
+- The `checkedOn` stamp is later than the source checks it records.
+- Sources with no published end date are labelled as such.
+- The price prose preserves source rounding differences instead of hiding them.
+- The protected license and claim files are unchanged.
+- The module warnings are acknowledged and bounded to Node's loader message.
+- The final work is committed and pushed to the repository origin.
+- Local kit verification passes every gate the kit can check locally.
+- Submission is left to the lane script, as the opening prompt requires.
+
 ## Known limits
 
 - Prices move quickly. Every card shows a check time, a source date, a direct
