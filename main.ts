@@ -39,6 +39,33 @@ const FIRST_LOAD_FILES = [
   'score.js',
   'views.js'
 ];
+const REQUIRED_MARKUP_IDS = [
+  'search',
+  'category',
+  'store',
+  'discount',
+  'verdict',
+  'sort',
+  'reset',
+  'filters',
+  'category-quick',
+  'verdict-quick',
+  'deal-grid',
+  'result-count',
+  'result-context',
+  'chips',
+  'checked-note',
+  'sale-window',
+  'header-date',
+  'footer-date',
+  'top-picks',
+  'stat-deals',
+  'stat-stores',
+  'stat-categories',
+  'stat-discount',
+  'deal-dialog',
+  'dialog-inner'
+];
 const REQUIRED_DEAL_IDS = [
   'airpods-pro-3-walmart',
   'airpods-pro-3-amazon',
@@ -111,6 +138,9 @@ async function auditCatalogue() {
   if (!isFilled(saleWindow) || !isFilled(verificationNote)) {
     fail('sale window or verification note is empty');
   }
+  if (!saleWindow.includes('Cyber Monday')) {
+    fail('sale window lost Cyber Monday');
+  }
   if (!verificationNote.includes('28 November 2026')) {
     fail('verification note lost its read date');
   }
@@ -171,11 +201,15 @@ async function auditCatalogue() {
       fail(`${deal.id} has no comparison list`);
     }
     for (const other of deal.compareIds) {
-      if (!byId.has(other) || other === deal.id) {
+      const peer = byId.get(other);
+      if (!peer || other === deal.id) {
         fail(`${deal.id} has a bad comparison`);
       }
-      if (!(byId.get(other).compareIds ?? []).includes(deal.id)) {
+      if (!(peer.compareIds ?? []).includes(deal.id)) {
         fail(`${deal.id} comparison is not mutual`);
+      }
+      if (Math.abs(peer.sale - deal.sale) / deal.sale > 0.2) {
+        fail(`${deal.id} comparison prices are too far apart`);
       }
     }
     const listingKey = `${deal.store.toLowerCase()}|${deal.product.toLowerCase()}`;
@@ -218,6 +252,16 @@ function auditApp() {
   }
 
   const markup = readText(join(APP, 'index.html'));
+  for (const id of REQUIRED_MARKUP_IDS) {
+    if (!markup.includes(`id="${id}"`)) {
+      fail(`app/index.html lost #${id}`);
+    }
+  }
+  const appSource = readText(join(APP, 'app.js'));
+  if (!appSource.includes('data-quick-category') || !appSource.includes('data-quick-verdict')) {
+    fail('quick filter controls are not wired');
+  }
+
   const facts = htmlFacts(markup);
   const load = firstLoadOf(tree, facts, (path) => readText(join(APP, path)));
   if (load.missing.length) {
@@ -270,8 +314,9 @@ function auditShots() {
   if (!Array.isArray(plan) || plan.length < 3 || plan.length > 4) {
     fail('shots.json must name three or four screenshots');
   }
-  if (plan[0].file !== '01-deal-board.jpg') {
-    fail('the cover screenshot is not first');
+  const names = plan.map((shot) => shot.file).sort();
+  if (plan[0].file !== names[0]) {
+    fail('the cover screenshot is not first by name');
   }
 
   const seen = new Set();

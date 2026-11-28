@@ -55,21 +55,31 @@ function clickInPage(page, selector) {
 
 function captureView(page) {
   return page.evaluate(() => {
-    const all = [...document.querySelectorAll('.deal-card')];
-    const onScreen = all.filter((card) => {
+    const cards = [...document.querySelectorAll('.deal-card')];
+    const onScreen = cards.filter((card) => {
       const box = card.getBoundingClientRect();
       return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
     });
+    const complete = onScreen.filter((card) => {
+      const box = card.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= window.innerHeight;
+    });
+    const hero = document.querySelector('h1')?.getBoundingClientRect();
     return {
-      totalCards: all.length,
+      totalCards: cards.length,
       onScreen: onScreen.length,
-      bannerCount: Number(document.querySelector('#result-count').textContent),
-      firstText: onScreen[0]?.innerText ?? '',
+      complete: complete.length,
+      boardTop: Math.round(document.querySelector('#deal-grid')?.getBoundingClientRect().top ?? -1),
+      heroVisible: Boolean(hero && hero.top >= 0 && hero.bottom <= window.innerHeight),
+      firstText: complete[0]?.innerText ?? onScreen[0]?.innerText ?? '',
       category: document.querySelector('#category').value,
+      store: document.querySelector('#store').value,
       discount: document.querySelector('#discount').value,
       verdict: document.querySelector('#verdict').value,
       sort: document.querySelector('#sort').value,
       chipText: document.querySelector('#chips').innerText,
+      shortcutCount: document.querySelectorAll('[data-quick-category]').length,
+      bannerCount: Number(document.querySelector('#result-count').textContent),
       modalOpen: document.querySelector('#deal-dialog').hasAttribute('open'),
       modalText: document.querySelector('#dialog-inner').innerText,
       overflow: document.documentElement.scrollWidth - window.innerWidth
@@ -81,26 +91,45 @@ function verifyShot(shot, view) {
   if (view.totalCards !== view.bannerCount || view.totalCards === 0) {
     throw new Error(`${shot.file}: card count disagrees with the result count`);
   }
-  if (view.onScreen === 0) {
-    throw new Error(`${shot.file}: no deal card is visible`);
+  if (view.onScreen === 0 || view.complete === 0) {
+    throw new Error(`${shot.file}: no complete deal card is visible`);
+  }
+  if (view.shortcutCount < 5) {
+    throw new Error(`${shot.file}: quick category filters are missing`);
   }
   if (view.overflow > 1) {
     throw new Error(`${shot.file}: page overflows by ${view.overflow}px`);
   }
-  for (const word of ['Checked', '% off', 'source', 'store']) {
+  for (const word of ['Checked', '% off', 'Read from', 'Receipt', 'Check at']) {
     if (!view.firstText.includes(word)) {
-      throw new Error(`${shot.file}: card is missing ${word}`);
+      throw new Error(`${shot.file}: visible card is missing ${word}`);
     }
+  }
+  if (shot.path === '/' && !view.heroVisible) {
+    throw new Error(`${shot.file}: the hero is not visible`);
   }
   if (shot.path.includes('category=Kitchen')) {
     if (view.category !== 'Kitchen' || view.discount !== '40' || view.sort !== 'discount') {
       throw new Error(`${shot.file}: kitchen filters did not apply`);
     }
+    if (!view.chipText.includes('Category: Kitchen') || !view.chipText.includes('40% and up')) {
+      throw new Error(`${shot.file}: filter chips did not update`);
+    }
+  }
+  if (shot.path.includes('category=Toys')) {
+    if (view.category !== 'Toys' || view.discount !== '40' || view.verdict !== 'event') {
+      throw new Error(`${shot.file}: phone filters did not apply`);
+    }
   }
   if (shot.path.includes('verdict=low') && view.verdict !== 'low') {
     throw new Error(`${shot.file}: verdict filter did not apply`);
   }
-  if (shot.dialog && (!view.modalOpen || !view.modalText.includes('Price source') || !view.modalText.includes('BFRIDAY'))) {
+  if (shot.dialog && (
+    !view.modalOpen ||
+    !view.modalText.includes('Price source') ||
+    !view.modalText.includes('Score math') ||
+    !view.modalText.includes('BFRIDAY')
+  )) {
     throw new Error(`${shot.file}: evidence dialog did not open with its price record`);
   }
 }
@@ -157,7 +186,10 @@ try {
     if (errors.length) {
       throw new Error(`${shot.file} console errors: ${errors.join(' | ')}`);
     }
-    console.log(`${shot.file}: captured (${view.onScreen} visible cards, ${view.overflow}px overflow)`);
+    console.log(
+      `${shot.file}: captured (${view.onScreen} visible, ${view.complete} complete, ` +
+      `board at ${view.boardTop}px, ${view.overflow}px overflow)`
+    );
     await page.close();
   }
 
@@ -173,11 +205,7 @@ try {
     text: document.querySelector('.deal-card').innerText,
     url: location.search
   }));
-  if (
-    searchResult.count !== 2 ||
-    !searchResult.text.includes('AirPods') ||
-    !searchResult.url.includes('q=AirPods')
-  ) {
+  if (searchResult.count !== 2 || !searchResult.text.includes('AirPods') || !searchResult.url.includes('q=AirPods')) {
     throw new Error('search did not find both checked AirPods stores');
   }
 
@@ -195,23 +223,27 @@ try {
     {},
     TOTAL_DEALS
   );
-  await page.select('#category', 'Toys');
-  await page.select('#discount', '40');
-  await page.waitForFunction(
-    (limit) => Number(document.querySelector('#result-count').textContent) < limit,
-    {},
-    TOTAL_DEALS
-  );
-  const filteredState = await page.evaluate(() => ({
+
+  await clickInPage(page, '[data-quick-category="Kitchen"]');
+  await page.waitForFunction(() => document.querySelector('#category').value === 'Kitchen');
+  const quickResult = await page.evaluate(() => ({
+    count: Number(document.querySelector('#result-count').textContent),
+    active: document.querySelector('[data-quick-category="Kitchen"]').classList.contains('is-active'),
+    url: location.search
+  }));
+  if (quickResult.count >= TOTAL_DEALS || !quickResult.active || !quickResult.url.includes('category=Kitchen')) {
+    throw new Error('quick category filter did not apply');
+  }
+
+  await page.select('#store', 'Amazon');
+  await page.waitForFunction(() => document.querySelector('#store').value === 'Amazon');
+  const storeResult = await page.evaluate(() => ({
+    count: Number(document.querySelector('#result-count').textContent),
     chips: document.querySelector('#chips').innerText,
     url: location.search
   }));
-  if (
-    !filteredState.chips.includes('Category: Toys') ||
-    !filteredState.chips.includes('40% and up') ||
-    !filteredState.url.includes('category=Toys')
-  ) {
-    throw new Error('category and discount filters did not apply');
+  if (storeResult.count === 0 || !storeResult.chips.includes('Store: Amazon') || !storeResult.url.includes('store=Amazon')) {
+    throw new Error('store filter did not apply');
   }
 
   await clickInPage(page, '#reset');
@@ -222,11 +254,7 @@ try {
     chips: document.querySelector('#chips').innerText,
     url: location.search
   }));
-  if (
-    !verdictState.kinds.every((kind) => kind === 'low') ||
-    !verdictState.chips.includes('Verdict:') ||
-    !verdictState.url.includes('verdict=low')
-  ) {
+  if (!verdictState.kinds.every((kind) => kind === 'low') || !verdictState.chips.includes('Verdict:') || !verdictState.url.includes('verdict=low')) {
     throw new Error('verdict filter did not apply');
   }
 
@@ -234,6 +262,15 @@ try {
   await page.waitForFunction(() =>
     [...document.querySelectorAll('.deal-card')].every((card) => card.dataset.verdict === 'strong')
   );
+
+  await clickInPage(page, '#reset');
+  await page.select('#sort', 'discount');
+  await page.waitForFunction(() => document.querySelector('#sort').value === 'discount');
+  const sorted = await page.evaluate(() => [...document.querySelectorAll('.deal-card')].map((card) => Number(card.dataset.discount)));
+  if (sorted.some((value, index) => index > 0 && sorted[index - 1] < value)) {
+    throw new Error('discount sort did not order cards');
+  }
+
   await clickInPage(page, '#reset');
   await page.waitForFunction(
     (expected) => document.querySelectorAll('.deal-card').length === expected,
@@ -250,7 +287,7 @@ try {
   if (errors.length) {
     throw new Error(`interactive checks console errors: ${errors.join(' | ')}`);
   }
-  console.log(`interactive checks: passed (${TOTAL_DEALS} deals)`);
+  console.log(`interactive checks: passed (${TOTAL_DEALS} deals, ${sorted.length} sorted)`);
   await page.close();
 } finally {
   if (browser) {

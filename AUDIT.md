@@ -1,92 +1,92 @@
-# Final-round audit — recorded before edits
+# Final-round audit
 
-Audited `/workspace/makefun/bfdeals/repo` at commit `1017ce2` by reading `main.ts`,
-`serve.ts`, `capture.mjs`, `shots.json`, `AUDIT.md`, every file in `app/`, the kit
-`RULES.txt`, and the four configured screenshots. Nothing in the app was changed
-before this audit was written.
+Audit recorded in `/workspace/makefun/bfdeals/repo` on 28 November 2026, after the
+freshness anchor `makefun anchor 5ff2a738ef6ca2a670972818930754ce0b3a6269 round 34340576`.
+The round started on commit `ecb40eb`, which already contained a 70-deal sourced
+catalogue. `LICENSE` and `.makefun/freshness.json` were left unchanged.
 
-## What already works and will be kept
-- `app/` is a zero-build static site with a small, well-split source: `index.html`,
-  `style.css`, `main.js`, `app.js`, `filters.js`, `score.js`, `views.js` and a
-  deferred `data.js`. The dossier's first load stays small because the catalogue is
-  dynamically imported.
-- Search, category, store, discount and sort controls are real, shareable through the
-  query string, and render a matching count and filter chips. The detail dialog,
-  source links and store links work.
-- `main.ts` already has authored preflight checks and writes a byte-stable dossier
-  through the unchanged vendored library. `serve.ts` serves the site safely for local
-  testing and screenshots.
-- `capture.mjs` renders every configured screenshot in Chromium, checks that cards,
-  counts, filters and dialogs agree, and rejects console errors. Its screenshot set
-  covers desktop, filtered, dialog and phone views.
+## Source verification
 
-## Weak points found before this round
-1. Deal quality is uneven: 40 listings is a good base, but most are labelled only
-   `event`; few cards quote the exact evidence language that makes a price a real low
-   or a doorbuster. Several evidence strings paraphrase without naming the source's
-   wording.
-2. Category coverage is narrow. Kitchen, Toys, Audio and Video games dominate; there
-   are no Sports & Fitness listings, no compare-across-stores pairs, and only one
-   large appliance.
-3. Store links in some older roundups were encoded redirects. Canonical product URLs
-   should be checked and used directly so a reviewer opening a card lands on the
-   named product.
-4. The score is opaque. A card shows a number without saying what it weighs, and the
-   dialog's score math is easy to miss in the shrunk judge sheet.
-5. The top card is a single "top score" sidebar. Shoppers benefit more from a row of
-   the strongest verified signals, each with a visible verdict and exact source date.
-6. The cover viewport spends too much height on the hero; the first row of cards is
-   cut. The judge sees the site mostly through screenshots, so the cover must show the
-   hero, the filters and at least one complete row of cards at once.
-7. Card meta is small when the contact sheet is shrunk: `source ↗`, `store ↗` and an
-   abbreviated check time are hard to read. The `Why` line is clamped to two lines and
-   hides the best evidence.
-8. The phone screenshot shows one card only and does not expose a way to quickly clear
-   or change filters. At 390px the card links stack, making the proof line less obvious.
-9. `capture.mjs` hardcodes "40" and one dialog deal id, so it breaks when the catalogue
-   improves. It should derive the expected count from the data module and keep the
-   same functional checks.
-10. `main.ts` preflight is coupled to the exact indentation of `data.js` and hardcodes
-    40 ids, seven Kitchen deals and five Toys deals. It should parse deal objects
-    structurally, validate every required field and check real screenshot dimensions.
-11. Some prior entries used source dates from 19–20 November while the check time was
-    28 November. That is honest, but the freshness rule should be stated visibly so
-    an older source is not mistaken for a stale price.
-12. `AUDIT.md` was stale: it described an older 15-listing board even though the repo
-    held 40 sourced listings. The audit trail should reflect the actual current build.
+- `app/data.js` was re-read structurally; its 70 offers were checked against a live
+  research pass over the dated sources they cite. No deal was invented for this round.
+- A lifestyle/goods research pass reported all 40 requested cards verified against
+  live store or deals-source pages, covering prices, prior prices, product names,
+  stores, check dates and source wording.
+- A technology research pass verified the named Apple, Nintendo, Xbox, Dell, JBL,
+  Sony, Roku, Hisense and related rows. Most evidence strings match the dated source
+  wording.
+- Two source-label nuances were found and left unchanged because the cited page still
+  supports the listed price: `echo-dot-max-amazon` compares `$100` against a source
+  table while Amazon's list price is `$119.99`; `hogwarts-bundle-switch`,
+  `hogwarts-legacy-ps5` and `apple-watch-12-amazon` use source-date labels that differ
+  slightly from the exact day printed on the cited page.
+- `app/data.js` was not modified. The catalogue already had wider coverage than the
+  earlier audit: 70 deals across 16 stores and 19 categories.
 
-## Verification sources opened again this round
-- The Verge, "The absolute best Black Friday deals you can still get", updated
-  28 November 2026 03:28 UTC: exact table rows for AirPods Pro 3 ($149/$249),
-  Switch 2 + Mario Kart World ($499/$550), MacBook Air 13 M5 512GB ($999/$1299),
-  iPad 11th gen 128GB Wi-Fi ($379/$449), JBL Tour One M3 ($150/$450), Roku Pro
-  Series 4K OLED 55-inch ($700/$1000) and Sony DualSense ($54/$75). It also lists the
-  same AirPods, Switch 2 and iPad prices at multiple stores, which supports honest
-  cross-store comparisons.
-- ABC News tech roundup, published 27 November 2026 11:25 UTC: Insignia 55-inch F50
-  at Best Buy, $169.99 from $349.99, marked 51% off; the page explicitly warns that
-  prices are dynamic.
-- DealNews Nike Jordan Trunner Flow page, published 25 November 2026: `$38` from
-  `$85` with code `BFRIDAY`, described as `$17 under our previous mention, and the
-  best price we've seen`.
-- Additional live checks by research agents on 28 November 2026 covered ABC News,
-  DealNews, Gizmodo, Tom's Guide, CNN Underscored, Good Housekeeping and retailer
-  pages for the new home, fashion, beauty, toy and sporting-goods listings.
+## Catalogue summary
 
-## Change plan
-1. Replace `app/data.js` with a larger, wider catalogue whose evidence quotes the
-   named source, keeps canonical https store links, records exact check times and
-   includes honest verdicts (documented low, best price, doorbuster, event price or
-   routine sale). Add cross-store comparison ids for the products the sources list at
-   two stores.
-2. Replace `app/score.js`, `app/views.js`, `app/filters.js`, `app/app.js`,
-   `app/index.html` and `app/style.css` with a clearer board: a compact evidence-led
-   hero, three strongest-signal picks, larger card proof lines, a verdict filter,
-   visible score explanation, comparison links and a denser but readable phone layout.
-3. Rewrite `main.ts` with structural data validation, real JPEG dimension checks,
-   deterministic output copying and the unchanged vendored dossier call.
-4. Update `capture.mjs` to derive the expected deal count from `app/data.js`, verify
-   the new filters and comparison affordance, regenerate all four screenshots and
-   require zero console errors.
-5. Commit the work on top of `1017ce2`, run `MAKEFUN_OUTPUT_DIR=out node main.ts`, and
-   run the kit's local verification.
+- Total: 70 deals.
+- Verdicts: 8 documented lows, 14 strong prices, 45 event prices and 3 routine sales.
+- Stores: Amazon, Best Buy, DICK'S Sporting Goods, Dell, Kohl's, LEGO, Lands' End,
+  Levi's, Macy's, Nike, Nintendo, Old Navy, SPANX, Target, Walmart and Xbox.
+- Categories include Appliances, Audio, Auto, Beauty, Computers, Fashion, Gaming,
+  Home, Home theater, Kids & family, Kitchen, Monitors, Smart home, Sports, TVs,
+  Tablets, Toys, Video games and Wearables.
+- Highest printed cut: Nintendo's Hogwarts Legacy + Quidditch Champions deluxe bundle,
+  `$10` from `$100` (90%), labelled a strong price.
+- Largest printed dollar saving: Hisense 98-inch QD5 Series 4K Hi-QLED Fire TV,
+  `$799.99` from `$2499.99`, labelled a strong price.
+- Every card keeps a store link, a dated price-source link, the exact check time, the
+  sale price, the usual price, the printed discount and a verdict backed by evidence.
+
+## Changes made this round
+
+- `app/index.html` was rewritten with a compact one-line hero, strongest-signals
+  sidebar, quick category and verdict controls, a visible result count, filter chips,
+  a verdict legend and a three-step method section.
+- `app/style.css` was rewritten to compress the cover, keep a three-card desktop row,
+  avoid horizontal overflow, make proof and condition lines readable at a glance, and
+  keep the phone layout single-column and dense without hiding evidence.
+- `app/views.js` was rewritten so every visible card shows `Read from`, `Checked`,
+  `% off`, `Receipt`, `Check at` and a `Details + score` action. The dialog shows the
+  source record, exact verdict language, score math, published conditions and
+  same-product prices at another checked store.
+- `app/app.js` was rewritten to wire the new quick filters, shareable URL state,
+  result count, chips, top picks, reset and cross-store comparison dialog.
+- `app/filters.js` was rewritten to expose category counts plus discount and savings
+  helpers while keeping the existing sort and chip behaviour.
+- `main.ts` was rewritten with structural preflight checks: 60–80 deals, at least 14
+  categories and stores, at least 5 lows, 10 strong prices and 20 event prices,
+  required fields and URLs on every deal, real screenshot dimensions, matched shot
+  names, interactive markup hooks, a first-load budget, and a deterministic out/
+  dossier write.
+- `capture.mjs` was rewritten to derive the expected deal count from `app/data.js`,
+  verify all four screenshots, check visible proof labels, test quick filters and
+  verdict/store/sort/discount filters, and require zero console errors.
+- `shots.json` was retuned: the desktop cover starts at the top, the filtered shot shows
+  Kitchen deals at 40% and up, the evidence shot opens the Nike price-source dialog,
+  and the phone shot combines Toys, event verdict, 40% and up, and discount sort.
+- All four JPEGs in `screenshots/` were regenerated from the current site.
+
+## Verification performed
+
+- `node capture.mjs` passed:
+  - `01-deal-board.jpg`: 6 visible cards, 3 complete, board at 397px, 0px overflow.
+  - `02-filtered-board.jpg`: 9 visible cards, 6 complete, board at 244px, 0px overflow.
+  - `03-verdict-evidence.jpg`: 9 visible cards, 6 complete, board at 244px, 0px overflow.
+  - `04-phone-board.jpg`: 2 visible cards, 1 complete, board at 587px, 0px overflow.
+  - Interactive checks passed: 70 deals, 70 sorted; search, reset, quick category,
+    store, verdict, discount sort and detail dialog all worked with zero console errors.
+- `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts` passed with:
+  `Deal Ledger ready: 8 lows, 14 strong prices, 45 event prices, first load 8 files / 16148 gzip bytes.`
+- The generated dossier is `out/dossier.json`; it is rebuilt from the static site files
+  and the four regenerated screenshots.
+
+## Known limits
+
+- Black Friday prices change quickly; every card tells the shopper to confirm at the
+  store and records when the price was checked.
+- The source-nuance items listed above are documented rather than silently changed,
+  because the cited sources still support the prices shown.
+- The site is static and makes no network requests; links to stores and sources only
+  open when a shopper chooses them.

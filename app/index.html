@@ -29,8 +29,8 @@
     <section class="hero shell">
       <div class="hero-main">
         <p class="eyebrow">Black Friday / Cyber Monday 2026</p>
-        <h1>Black Friday,<br><span>with receipts.</span></h1>
-        <p class="hero-text">Named products at named stores. Each card carries the sale price, the prior price, the exact cut, a dated price source, the check time and an honest verdict — plus a direct link to buy.</p>
+        <h1>Black Friday, <span>with receipts.</span></h1>
+        <p class="hero-text">Named products, named stores, exact cuts, dated price sources, check times and honest verdicts — with a direct link to buy.</p>
         <div class="hero-stats" aria-label="Board summary">
           <div class="stat"><strong id="stat-deals">—</strong><span>deals checked</span></div>
           <div class="stat"><strong id="stat-stores">—</strong><span>stores</span></div>
@@ -95,11 +95,14 @@
         <button class="reset-button" id="reset" type="button">Reset</button>
       </form>
 
-      <div class="quick-verdicts" aria-label="Jump to a verdict">
-        <span>Show me</span>
-        <button type="button" data-quick-verdict="low">documented lows</button>
-        <button type="button" data-quick-verdict="strong">strong prices</button>
-        <button type="button" data-quick-verdict="routine">routine sales</button>
+      <div class="shortcuts" aria-label="Quick filters">
+        <div class="shortcut-group" id="category-quick" aria-label="Jump to a category"></div>
+        <div class="shortcut-group" id="verdict-quick" aria-label="Jump to a verdict">
+          <span>Show me</span>
+          <button type="button" data-quick-verdict="low">documented lows</button>
+          <button type="button" data-quick-verdict="strong">strong prices</button>
+          <button type="button" data-quick-verdict="routine">routine sales</button>
+        </div>
       </div>
 
       <p class="checked-note" id="checked-note"></p>
@@ -129,12 +132,12 @@
       <div class="method-head">
         <p class="eyebrow">The standard</p>
         <h2>Three checks, then a score</h2>
-        <p class="method-intro">Every card links the store and the price record behind it. The score rewards a large cut only when published evidence supports it, and it never rewards an unverified claim.</p>
+        <p class="method-intro">Every card links the store and the dated price record behind it. The score rewards a large cut only when published evidence supports it, and it never rewards an unverified claim.</p>
       </div>
       <div class="method-grid">
         <article><span class="method-number">01</span><h3>Price + source</h3><p>Sale price, prior price and exact percentage are read from the named store or a dated deals source, then stamped with the check time.</p></article>
         <article><span class="method-number">02</span><h3>Honest verdict</h3><p>Documented low, strong price, event price or routine sale. A routine promotion never wears a record-low badge.</p></article>
-        <article><span class="method-number">03</span><h3>Act before it ends</h3><p>Expiry and conditions appear when the store or source publishes one, with a direct store link on every card.</p></article>
+        <article><span class="method-number">03</span><h3>Act before it ends</h3><p>Expiry and conditions appear when the store or source publishes one, with a direct store link and a price receipt on every card.</p></article>
       </div>
     </section>
   </main>

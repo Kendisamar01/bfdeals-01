@@ -28,11 +28,11 @@ export function createFilterState(params = new URLSearchParams()) {
   };
 }
 
-function discountOf(deal) {
+export function discountOf(deal) {
   return Math.round((1 - deal.sale / deal.was) * 100);
 }
 
-function savedOf(deal) {
+export function savedOf(deal) {
   return deal.was - deal.sale;
 }
 
@@ -44,7 +44,7 @@ export function applyFilters(catalog, state) {
     if (state.verdict && deal.verdict !== state.verdict) return false;
     if (state.discount > 0 && discountOf(deal) < state.discount) return false;
     if (!phrase) return true;
-    return `${deal.product} ${deal.store} ${deal.category} ${deal.verdict}`.toLowerCase().includes(phrase);
+    return `${deal.product} ${deal.store} ${deal.category} ${deal.verdict} ${deal.condition}`.toLowerCase().includes(phrase);
   });
 
   return matches.sort((left, right) => {
@@ -63,6 +63,17 @@ export function applyFilters(catalog, state) {
         return right.score - left.score || discountOf(right) - discountOf(left);
     }
   });
+}
+
+export function categoryCounts(catalog, limit = 8) {
+  const counts = new Map();
+  for (const deal of catalog) {
+    counts.set(deal.category, (counts.get(deal.category) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .slice(0, limit)
+    .map(([name, count]) => ({ name, count }));
 }
 
 export function buildChips(state) {
