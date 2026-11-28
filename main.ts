@@ -44,6 +44,7 @@ const REQUIRED_APP_FILES = [
   'later-deals.js',
   'roundup-deals.js',
   'weekend-deals.js',
+  'final-deals.js',
   'catalogue.js',
   'favicon.svg'
 ];
@@ -66,6 +67,7 @@ const LATER_LOAD_FILES = [
   'later-deals.js',
   'roundup-deals.js',
   'weekend-deals.js',
+  'final-deals.js',
   'catalogue.js'
 ];
 const REQUIRED_DEAL_IDS = [
@@ -223,7 +225,11 @@ const REQUIRED_DEAL_IDS = [
   'walmart-carote-27pc',
   'walmart-shark-navigator-nv360',
   'walmart-beranmey-slippers',
-  'walmart-magnetic-tiles'
+  'walmart-magnetic-tiles',
+  'final-adidas-feelcozy-hoodie',
+  'final-toniebox-pokemon-target',
+  'final-sony-bravia-7ii-65-bestbuy',
+  'final-ring-doorbell-2k-bestbuy'
 ];
 const EXPECTED_VERDICTS = {
   'beats-studio-pro-walmart': 'event',
@@ -255,15 +261,21 @@ const EXPECTED_VERDICTS = {
   'anker-laptop-power-bank-amazon': 'low',
   'anker-maggo-2-pro-10k-amazon': 'low',
   'anker-100w-laptop-smart-charger-amazon': 'low',
-  'anker-10in1-smart-hub-amazon': 'low'
+  'anker-10in1-smart-hub-amazon': 'low',
+  'final-toniebox-pokemon-target': 'low',
+  'final-toniebox-bluey-target': 'low',
+  'final-sony-bravia-7ii-65-bestbuy': 'low'
 };
 const EXPECTED_CATEGORIES = [
   '3D printing',
+  'Bags',
   'Bedding',
   'Board games',
   'Chargers',
   'Cleaning',
   'Computer accessories',
+  'Footwear',
+  'Food & drink',
   'Gaming',
   'Home',
   'Home audio',
@@ -352,10 +364,10 @@ async function auditCatalogue() {
   if (byId.size !== ids.length) {
     fail('duplicate deal ids');
   }
-  if (categories.size < 37 || stores.size < 25) {
+  if (categories.size < 43 || stores.size < 33) {
     fail(`thin coverage (${categories.size} categories, ${stores.size} stores)`);
   }
-  if (report.counts.low < 12 || report.counts.strong < 16 || report.counts.event < 40) {
+  if (report.counts.low < 20 || report.counts.strong < 16 || report.counts.event < 40) {
     fail(`too few evidenced deals (${JSON.stringify(report.counts)})`);
   }
   for (const category of EXPECTED_CATEGORIES) {
@@ -498,10 +510,10 @@ function auditApp() {
   if (!markup.includes(`${DEAL_TOTAL} checked offers`)) {
     fail('app/index.html lost the checked-offer count');
   }
-  if (!markup.includes('29 stores · 40 categories')) {
+  if (!markup.includes('33 stores · 43 categories')) {
     fail('app/index.html lost the coverage count');
   }
-  if (!markup.includes('20 documented lows')) {
+  if (!markup.includes('23 documented lows')) {
     fail('app/index.html lost the documented-low count');
   }
   const appSource = readText(join(APP, 'app.js'));

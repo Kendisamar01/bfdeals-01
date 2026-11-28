@@ -15,15 +15,25 @@ const SORT_NAMES = {
 };
 
 const VALID_SORTS = Object.keys(SORT_NAMES);
+const DISCOUNT_STEPS = [0, 20, 40, 50, 60, 70];
+
+function normalizeDiscount(value) {
+  const requested = Number(value);
+  if (!Number.isFinite(requested)) {
+    return 0;
+  }
+  return DISCOUNT_STEPS.reduce((closest, step) => (
+    Math.abs(step - requested) < Math.abs(closest - requested) ? step : closest
+  ), 0);
+}
 
 export function createFilterState(params = new URLSearchParams()) {
   const requestedSort = params.get('sort') ?? 'score';
-  const requestedDiscount = Number(params.get('discount'));
   return {
     query: params.get('q') ?? '',
     category: params.get('category') ?? '',
     store: params.get('store') ?? '',
-    discount: Number.isFinite(requestedDiscount) ? Math.min(90, Math.max(0, requestedDiscount)) : 0,
+    discount: normalizeDiscount(params.get('discount')),
     verdict: params.get('verdict') ?? '',
     sort: VALID_SORTS.includes(requestedSort) ? requestedSort : 'score'
   };

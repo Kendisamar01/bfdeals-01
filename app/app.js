@@ -1,5 +1,5 @@
 import { applyFilters, buildChips, categoryCounts, createFilterState, sortLabel, storeCounts, verdictLabel } from './filters.js';
-import { assertBrowserContract, assertClean, describeIntegrity } from './integrity.js';
+import { assertBrowserContract, assertClean, describeIntegrity, strongestSignals } from './integrity.js';
 import { buildCatalog, discountPercent, verdicts } from './score.js';
 import { checkedTime, renderCards, renderDialog, renderPick } from './views.js';
 
@@ -89,7 +89,7 @@ export async function start() {
   document.querySelector('#footer-date').textContent = describeIntegrity(deals, checkedOn);
   document.querySelector('#checked-note').textContent = verificationNote;
   document.querySelector('#sale-window').textContent = saleWindow;
-  document.querySelector('#top-picks').innerHTML = catalog.slice(0, 3).map((deal, position) => renderPick(deal, position)).join('');
+  document.querySelector('#top-picks').innerHTML = strongestSignals(catalog, 3).map((deal, position) => renderPick(deal, position)).join('');
 
   let activeDeal = null;
 

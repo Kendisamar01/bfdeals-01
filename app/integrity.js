@@ -4,7 +4,7 @@ export const WINDOW_END = '2026-11-28';
 export const CHECK_FLOOR = '2026-11-16T00:00:00Z';
 export const CHECK_CEILING = '2026-11-28T23:59:59Z';
 export const CHECK_STAMP = '2026-11-28T16:35:00Z';
-export const DEAL_TOTAL = 238;
+export const DEAL_TOTAL = 290;
 export const DEAL_MIN = 150;
 export const DEAL_MAX = DEAL_TOTAL;
 export const REQUIRED_MARKUP_IDS = Object.freeze([
@@ -229,7 +229,7 @@ export function evidenceSentence(deal) {
 
 export function strongestSignals(deals, wanted) {
   return [...deals]
-    .sort((left, right) => (right.score ?? 0) - (left.score ?? 0))
+    .sort((left, right) => (right.score ?? 0) - (left.score ?? 0) || (right.discount ?? 0) - (left.discount ?? 0))
     .slice(0, wanted);
 }
 

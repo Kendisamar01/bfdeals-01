@@ -1,6 +1,7 @@
 import { discountPercent, savedDollars, scoreExplanation, verdictInfo } from './score.js';
 
-const CURRENCY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const WHOLE = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const CENTS = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -9,8 +10,7 @@ function safe(value) {
 }
 
 export function money(amount) {
-  if (Number.isInteger(amount)) return `$${amount}`;
-  return CURRENCY.format(amount);
+  return (Number.isInteger(amount) ? WHOLE : CENTS).format(amount);
 }
 
 function utcStamp(iso, includeYear) {
@@ -79,8 +79,7 @@ export function renderCard(deal, lookup = new Map()) {
       <span>Checked ${safe(shortTime(deal.checked))}</span>
     </div>
     <div class="condition-line">
-      <span class="expiry">${ending}</span>
-      ${peerLinks(deal, lookup)}
+      <div class="condition-row"><span class="expiry">${ending}</span>${peerLinks(deal, lookup)}</div>
       <span class="condition" title="${safe(deal.condition)}">${safe(deal.condition)}</span>
     </div>
     ${cardFooter(deal)}
@@ -97,16 +96,16 @@ export function renderCards(deals, lookup = new Map()) {
 
 export function renderPick(deal, position) {
   const verdict = verdictInfo(deal);
-  const reason = String(deal.evidence).split(/[.;]/)[0].slice(0, 92);
-  return `<div class="pick-row">
+  const reason = String(deal.evidence).split(/(?<=[.!?])\s+/)[0].slice(0, 116);
+  return `<a class="pick-row" href="${safe(deal.url)}" target="_blank" rel="noopener noreferrer" aria-label="Check ${safe(deal.product)} at ${safe(deal.store)}">
     <span class="pick-rank">${position + 1}</span>
-    <div class="pick-body">
+    <span class="pick-body">
       <b>${safe(deal.product)}</b>
       <span>${safe(deal.store)} · ${safe(verdict.title)} · score ${safe(deal.score)}</span>
       <small>${safe(reason)}</small>
-    </div>
-    <div class="pick-price"><strong>${money(deal.sale)}</strong><small>${discountPercent(deal)}% off</small></div>
-  </div>`;
+    </span>
+    <span class="pick-price"><strong>${money(deal.sale)}</strong><small>${discountPercent(deal)}% off</small></span>
+  </a>`;
 }
 
 function listRow(deal, caption) {
