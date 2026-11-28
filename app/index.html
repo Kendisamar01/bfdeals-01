@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A checked Black Friday deal board with real price history signals, store links, and filters that work.">
+  <title>Deal Ledger — checked Black Friday prices</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="Deal Ledger home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Deal Ledger</span>
+      </a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="#deals">The board</a>
+        <a href="#method">How we check</a>
+      </nav>
+      <div class="header-date" id="header-date"></div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero shell">
+      <div class="hero-copy">
+        <p class="eyebrow">Black Friday / Cyber Monday 2026</p>
+        <h1>Prices with a paper trail.</h1>
+        <p class="hero-text">A shortlist of real deals, each with the store price, tracked typical price, a source link, and an honest read on whether the discount is genuine.</p>
+        <div class="hero-stats" aria-label="Deal board summary">
+          <div class="stat"><strong id="stat-deals">—</strong><span>checked deals</span></div>
+          <div class="stat"><strong id="stat-stores">—</strong><span>stores compared</span></div>
+          <div class="stat"><strong id="stat-savings">—</strong><span>tracked savings</span></div>
+        </div>
+      </div>
+      <aside class="hero-note" aria-label="Board standard">
+        <p class="note-title">Every listing carries</p>
+        <ul>
+          <li>Product and named store</li>
+          <li>Sale price, typical price and discount</li>
+          <li>Direct store link and source link</li>
+          <li>Price-check time and verdict evidence</li>
+        </ul>
+      </aside>
+    </section>
+
+    <section class="board-section shell" id="deals">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Live board</p>
+          <h2>Find the drop</h2>
+        </div>
+        <p class="section-note" id="checked-note"></p>
+      </div>
+
+      <form class="filters" id="filters" aria-label="Filter deals">
+        <label class="field field-search">
+          <span>Search</span>
+          <input id="search" type="search" placeholder="Product, store or category" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <select id="category"><option value="">All categories</option></select>
+        </label>
+        <label class="field">
+          <span>Store</span>
+          <select id="store"><option value="">All stores</option></select>
+        </label>
+        <label class="field field-small">
+          <span>Discount</span>
+          <select id="discount">
+            <option value="0">Any discount</option>
+            <option value="20">20% and up</option>
+            <option value="30">30% and up</option>
+            <option value="40">40% and up</option>
+            <option value="50">50% and up</option>
+          </select>
+        </label>
+        <label class="field field-small">
+          <span>Sort</span>
+          <select id="sort">
+            <option value="signal">Best signal</option>
+            <option value="discount">Biggest discount</option>
+            <option value="price">Lowest price</option>
+            <option value="savings">Most dollars off</option>
+          </select>
+        </label>
+        <button class="reset-button" id="reset" type="button">Reset</button>
+      </form>
+
+      <div class="result-bar">
+        <p><strong id="result-count">15</strong> deals shown <span id="result-context">across all categories and stores</span></p>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <div class="deal-grid" id="deal-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="method shell" id="method">
+      <div>
+        <p class="eyebrow">Our standard</p>
+        <h2>Three checks before a deal makes the board</h2>
+      </div>
+      <div class="method-grid">
+        <article><span class="method-number">01</span><h3>Read the store price</h3><p>Each price was read from the named store or from a deals source that names the store, then stamped with a check time.</p></article>
+        <article><span class="method-number">02</span><h3>Compare with tracked history</h3><p>The typical price is the source’s tracked median or high, not a crossed-out number added for the sale.</p></article>
+        <article><span class="method-number">03</span><h3>Flag weak discounts</h3><p>When a seller’s was price looks inflated, the badge says so and the discount is calculated from the tracked price.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p><strong>Deal Ledger</strong> is an independent price board. Prices can move; confirm at the store before checkout.</p>
+      <p>Source records were read on 27–28 November 2026.</p>
+    </div>
+  </footer>
+
+  <dialog id="deal-dialog" class="deal-dialog">
+    <div class="dialog-inner" id="dialog-inner"></div>
+  </dialog>
+</body>
+</html>

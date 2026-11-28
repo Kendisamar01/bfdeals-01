@@ -1,0 +1,6 @@
+[
+  { "file": "01-deal-board.jpg", "path": "/", "viewport": { "width": 1280, "height": 800 } },
+  { "file": "02-filtered-board.jpg", "path": "/", "viewport": { "width": 1280, "height": 800 } },
+  { "file": "03-verdict-evidence.jpg", "path": "/", "viewport": { "width": 1280, "height": 800 } },
+  { "file": "04-phone-board.jpg", "path": "/", "viewport": { "width": 390, "height": 844 } }
+]
