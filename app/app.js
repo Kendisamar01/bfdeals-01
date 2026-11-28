@@ -1,131 +1,184 @@
-import { buildChips, filterDeals, sortDeals, uniqueValues } from './filters.js';
-import { discountPercent, scoreDeal } from './score.js';
-import { money, renderCards, renderDialog } from './views.js';
+import { applyFilters, buildChips, sortLabel, verdictLabel } from './filters.js';
+import { assertBrowserContract, assertClean, describeIntegrity } from './integrity.js';
+import { buildCatalog, discountPercent, verdicts } from './score.js';
+import { checkedTime, renderCards, renderDialog, renderPick } from './views.js';
 
-function fillSelect(select, values, label) {
-  values.forEach((value) => {
+function addChoices(select, choices, ariaName) {
+  for (const choice of choices) {
     const option = document.createElement('option');
-    option.value = value;
-    option.textContent = value;
+    option.value = choice.value ?? choice;
+    option.textContent = choice.name ?? choice;
     select.append(option);
-  });
-  select.setAttribute('aria-label', label);
+  }
+  select.setAttribute('aria-label', ariaName);
+}
+
+function chooseIfPresent(select, wanted, fallback) {
+  const exists = [...select.options].some((option) => option.value === wanted);
+  select.value = exists ? wanted : fallback;
+}
+
+function distinct(catalog, field) {
+  return [...new Set(catalog.map((deal) => deal[field]))].sort((left, right) => left.localeCompare(right));
 }
 
 export async function start() {
-  const { deals, saleWindow, verificationNote } = await import('./data.js');
-  const scored = deals
-    .map((deal) => ({ ...deal, score: scoreDeal(deal) }))
-    .sort((a, b) => b.score - a.score || a.store.localeCompare(b.store));
+  const data = await import('./data.js');
+  const { deals, saleWindow, verificationNote, checkedOn } = data;
+  assertBrowserContract();
+  assertClean(deals);
+  const catalog = buildCatalog(deals);
   const params = new URLSearchParams(location.search);
-  const controls = {
+
+  const fields = {
     search: document.querySelector('#search'),
     category: document.querySelector('#category'),
     store: document.querySelector('#store'),
     discount: document.querySelector('#discount'),
+    verdict: document.querySelector('#verdict'),
     sort: document.querySelector('#sort')
   };
-  const grid = document.querySelector('#deal-grid');
-  const chips = document.querySelector('#chips');
-  const resultCount = document.querySelector('#result-count');
-  const resultContext = document.querySelector('#result-context');
+  const board = document.querySelector('#deal-grid');
+  const chipRow = document.querySelector('#chips');
+  const countLabel = document.querySelector('#result-count');
+  const contextLabel = document.querySelector('#result-context');
   const dialog = document.querySelector('#deal-dialog');
-  const dialogInner = document.querySelector('#dialog-inner');
+  const dialogBody = document.querySelector('#dialog-inner');
 
-  const categories = uniqueValues(scored, 'category');
-  const stores = uniqueValues(scored, 'store');
-  fillSelect(controls.category, categories, 'Category');
-  fillSelect(controls.store, stores, 'Store');
+  const categories = distinct(catalog, 'category');
+  const stores = distinct(catalog, 'store');
+  addChoices(fields.category, categories, 'Category');
+  addChoices(fields.store, stores, 'Store');
+  addChoices(
+    fields.verdict,
+    Object.entries(verdicts).map(([key, rule]) => ({ value: key, name: rule.title })),
+    'Verdict'
+  );
 
-  controls.search.value = params.get('q') ?? '';
-  controls.category.value = params.get('category') ?? '';
-  controls.store.value = params.get('store') ?? '';
-  controls.discount.value = params.get('discount') ?? '0';
-  controls.sort.value = params.get('sort') ?? 'score';
+  chooseIfPresent(fields.category, params.get('category') ?? '', '');
+  chooseIfPresent(fields.store, params.get('store') ?? '', '');
+  chooseIfPresent(fields.verdict, params.get('verdict') ?? '', '');
+  chooseIfPresent(fields.discount, params.get('discount') ?? '0', '0');
+  chooseIfPresent(fields.sort, params.get('sort') ?? 'score', 'score');
+  fields.search.value = params.get('q') ?? '';
 
-  document.querySelector('#stat-deals').textContent = scored.length;
+  const widestCut = Math.max(...catalog.map(discountPercent));
+  document.querySelector('#stat-deals').textContent = catalog.length;
   document.querySelector('#stat-stores').textContent = stores.length;
-  document.querySelector('#stat-discount').textContent = `${Math.max(...scored.map(discountPercent))}%`;
-  document.querySelector('#header-date').textContent = 'Checked 28 Nov · 03:12 UTC';
+  document.querySelector('#stat-categories').textContent = categories.length;
+  document.querySelector('#stat-discount').textContent = `${widestCut}%`;
+  document.querySelector('#header-date').textContent = `Checked ${checkedTime(checkedOn)}`;
+  document.querySelector('#footer-date').textContent = describeIntegrity(deals, checkedOn);
   document.querySelector('#checked-note').textContent = verificationNote;
   document.querySelector('#sale-window').textContent = saleWindow;
-  document.querySelector('#top-product').textContent = scored[0].product;
-  document.querySelector('#top-price').textContent = money(scored[0].sale);
-  document.querySelector('#top-store').textContent = scored[0].store;
-  document.querySelector('#top-score').textContent = String(scored[0].score);
+  document.querySelector('#top-picks').innerHTML = catalog
+    .slice(0, 3)
+    .map((deal, position) => renderPick(deal, position))
+    .join('');
 
   function readState() {
     return {
-      query: controls.search.value,
-      category: controls.category.value,
-      store: controls.store.value,
-      discount: controls.discount.value,
-      sort: controls.sort.value
+      query: fields.search.value,
+      category: fields.category.value,
+      store: fields.store.value,
+      discount: Number(fields.discount.value),
+      verdict: fields.verdict.value,
+      sort: fields.sort.value
     };
   }
 
-  function update() {
-    const state = readState();
-    const shown = sortDeals(filterDeals(scored, state), state.sort);
-    grid.innerHTML = renderCards(shown);
-    resultCount.textContent = shown.length;
+  function writeUrl(state) {
+    const next = new URLSearchParams();
+    if (state.query.trim()) next.set('q', state.query.trim());
+    if (state.category) next.set('category', state.category);
+    if (state.store) next.set('store', state.store);
+    if (state.discount > 0) next.set('discount', String(state.discount));
+    if (state.verdict) next.set('verdict', state.verdict);
+    if (state.sort !== 'score') next.set('sort', state.sort);
+    const suffix = next.toString();
+    history.replaceState(null, '', location.pathname + (suffix ? `?${suffix}` : ''));
+  }
 
-    chips.replaceChildren(...buildChips(state).map((label) => {
+  function drawChips(labels) {
+    chipRow.replaceChildren(...labels.map((label) => {
       const chip = document.createElement('span');
       chip.className = 'chip';
       chip.textContent = label;
       return chip;
     }));
-
-    const parts = [];
-    if (state.category) parts.push(state.category);
-    if (state.store) parts.push(state.store);
-    if (Number(state.discount)) parts.push(`${state.discount}% and up`);
-    resultContext.textContent = parts.length ? `in ${parts.join(' · ')}` : `across ${categories.length} categories and ${stores.length} stores`;
-
-    const next = new URLSearchParams();
-    if (state.query.trim()) next.set('q', state.query.trim());
-    if (state.category) next.set('category', state.category);
-    if (state.store) next.set('store', state.store);
-    if (Number(state.discount)) next.set('discount', state.discount);
-    if (state.sort !== 'score') next.set('sort', state.sort);
-    const query = next.toString();
-    history.replaceState(null, '', location.pathname + (query ? `?${query}` : ''));
   }
 
-  function openDeal(id) {
-    const deal = scored.find((item) => item.id === id);
-    if (!deal) return;
-    dialogInner.innerHTML = renderDialog(deal, scored);
+  function describeScope(state) {
+    const pieces = [];
+    if (state.category) pieces.push(state.category);
+    if (state.store) pieces.push(state.store);
+    if (state.verdict) pieces.push(verdictLabel(state.verdict));
+    if (state.discount > 0) pieces.push(`${state.discount}% and up`);
+    if (!pieces.length) {
+      return `across ${categories.length} categories and ${stores.length} stores`;
+    }
+    return `in ${pieces.join(' · ')}`;
+  }
+
+  function draw() {
+    const state = readState();
+    const visible = applyFilters(catalog, state);
+    board.innerHTML = renderCards(visible);
+    countLabel.textContent = String(visible.length);
+    contextLabel.textContent = describeScope(state);
+    drawChips(buildChips(state));
+    writeUrl(state);
+  }
+
+  function showDeal(id) {
+    const deal = catalog.find((item) => item.id === id);
+    if (!deal) {
+      return;
+    }
+    dialogBody.innerHTML = renderDialog(deal, catalog);
     dialog.showModal();
   }
 
-  Object.values(controls).forEach((control) => {
-    control.addEventListener('input', update);
-    control.addEventListener('change', update);
-  });
+  function clearAll() {
+    fields.search.value = '';
+    fields.category.value = '';
+    fields.store.value = '';
+    fields.discount.value = '0';
+    fields.verdict.value = '';
+    fields.sort.value = 'score';
+    draw();
+  }
 
+  for (const control of Object.values(fields)) {
+    control.addEventListener('input', draw);
+    control.addEventListener('change', draw);
+  }
   document.querySelector('#filters').addEventListener('submit', (event) => event.preventDefault());
+  document.querySelector('#reset').addEventListener('click', clearAll);
 
-  document.querySelector('#reset').addEventListener('click', () => {
-    controls.search.value = '';
-    controls.category.value = '';
-    controls.store.value = '';
-    controls.discount.value = '0';
-    controls.sort.value = 'score';
-    update();
+  for (const button of document.querySelectorAll('[data-quick-verdict]')) {
+    button.addEventListener('click', () => {
+      fields.verdict.value = button.dataset.quickVerdict;
+      draw();
+      document.querySelector('#deals').scrollIntoView({ block: 'start' });
+    });
+  }
+
+  board.addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-detail-id]');
+    if (trigger) {
+      showDeal(trigger.dataset.detailId);
+    }
   });
-
-  grid.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-detail-id]');
-    if (button) openDeal(button.dataset.detailId);
-  });
-
   dialog.addEventListener('click', (event) => {
-    if (event.target.matches('.dialog-close') || event.target === dialog) dialog.close();
+    if (event.target === dialog || event.target.matches('.dialog-close')) {
+      dialog.close();
+    }
   });
 
-  update();
-  if (params.get('deal')) openDeal(params.get('deal'));
+  draw();
+  if (params.get('deal')) {
+    showDeal(params.get('deal'));
+  }
   document.documentElement.dataset.ready = 'true';
 }

@@ -1,37 +1,85 @@
-import { discountPercent, verdictInfo } from './score.js';
+const VERDICT_NAMES = {
+  low: 'documented low',
+  strong: 'strong price',
+  event: 'event price',
+  routine: 'routine sale'
+};
 
-export function uniqueValues(deals, key) {
-  return [...new Set(deals.map((deal) => deal[key]))].sort((a, b) => a.localeCompare(b));
+const SORT_NAMES = {
+  score: 'Best score',
+  discount: 'Biggest discount',
+  price: 'Lowest price',
+  savings: 'Most dollars off',
+  checked: 'Newest check',
+  store: 'Store A–Z'
+};
+
+const VALID_SORTS = Object.keys(SORT_NAMES);
+
+export function createFilterState(params = new URLSearchParams()) {
+  const requestedSort = params.get('sort') ?? 'score';
+  return {
+    query: params.get('q') ?? '',
+    category: params.get('category') ?? '',
+    store: params.get('store') ?? '',
+    discount: Math.max(0, Number(params.get('discount')) || 0),
+    verdict: params.get('verdict') ?? '',
+    sort: VALID_SORTS.includes(requestedSort) ? requestedSort : 'score'
+  };
 }
 
-export function filterDeals(deals, state) {
-  const query = state.query.trim().toLowerCase();
-  const minimum = Number(state.discount) || 0;
-  return deals.filter((deal) => {
+function discountOf(deal) {
+  return Math.round((1 - deal.sale / deal.was) * 100);
+}
+
+function savedOf(deal) {
+  return deal.was - deal.sale;
+}
+
+export function applyFilters(catalog, state) {
+  const phrase = state.query.trim().toLowerCase();
+  const matches = catalog.filter((deal) => {
     if (state.category && deal.category !== state.category) return false;
     if (state.store && deal.store !== state.store) return false;
-    if (discountPercent(deal) < minimum) return false;
-    if (!query) return true;
-    const haystack = [deal.product, deal.store, deal.category, deal.evidence, deal.condition, verdictInfo(deal).label].join(' ').toLowerCase();
-    return haystack.includes(query);
+    if (state.verdict && deal.verdict !== state.verdict) return false;
+    if (state.discount > 0 && discountOf(deal) < state.discount) return false;
+    if (!phrase) return true;
+    return `${deal.product} ${deal.store} ${deal.category} ${deal.verdict}`.toLowerCase().includes(phrase);
   });
-}
 
-export function sortDeals(deals, mode) {
-  const copy = deals.slice();
-  const off = (deal) => discountPercent(deal);
-  if (mode === 'discount') return copy.sort((a, b) => off(b) - off(a) || b.was - a.was);
-  if (mode === 'price') return copy.sort((a, b) => a.sale - b.sale || off(b) - off(a));
-  if (mode === 'savings') return copy.sort((a, b) => b.was - b.sale - (a.was - a.sale));
-  if (mode === 'store') return copy.sort((a, b) => a.store.localeCompare(b.store) || off(b) - off(a));
-  return copy.sort((a, b) => b.score - a.score || off(b) - off(a));
+  return matches.sort((left, right) => {
+    switch (state.sort) {
+      case 'discount':
+        return discountOf(right) - discountOf(left) || right.score - left.score;
+      case 'price':
+        return left.sale - right.sale || right.score - left.score;
+      case 'savings':
+        return savedOf(right) - savedOf(left) || right.score - left.score;
+      case 'checked':
+        return Date.parse(right.checked) - Date.parse(left.checked) || right.score - left.score;
+      case 'store':
+        return left.store.localeCompare(right.store) || right.score - left.score;
+      default:
+        return right.score - left.score || discountOf(right) - discountOf(left);
+    }
+  });
 }
 
 export function buildChips(state) {
   const chips = [];
-  if (state.query.trim()) chips.push(`Search: ${state.query.trim()}`);
+  if (state.query.trim()) chips.push(`Search: “${state.query.trim()}”`);
   if (state.category) chips.push(`Category: ${state.category}`);
   if (state.store) chips.push(`Store: ${state.store}`);
-  if (Number(state.discount)) chips.push(`${state.discount}% and up`);
+  if (state.discount > 0) chips.push(`${state.discount}% and up`);
+  if (state.verdict) chips.push(`Verdict: ${verdictLabel(state.verdict)}`);
+  if (state.sort !== 'score') chips.push(`Sort: ${sortLabel(state.sort)}`);
   return chips;
+}
+
+export function verdictLabel(kind) {
+  return VERDICT_NAMES[kind] ?? kind;
+}
+
+export function sortLabel(kind) {
+  return SORT_NAMES[kind] ?? 'Best score';
 }

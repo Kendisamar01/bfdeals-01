@@ -1,43 +1,75 @@
-export function discountPercent(deal) {
-  return Math.round((1 - deal.sale / deal.was) * 100);
-}
-
-export const verdicts = Object.freeze({
+const RULES = Object.freeze({
   low: {
-    label: 'New low',
-    short: 'LOW',
-    explanation: 'The cited source explicitly calls this a new, record or all-time low price.'
+    title: 'Documented low',
+    badge: 'LOW',
+    evidencePoints: 30,
+    priority: 0,
+    detail: 'The cited source explicitly calls this a new, record, best-ever or lowest-of-year price.'
   },
   strong: {
-    label: 'Strong price',
-    short: 'STRONG',
-    explanation: 'The cited source reports a clearly better price than recent offers or a verified doorbuster.'
+    title: 'Strong price',
+    badge: 'STRONG',
+    evidencePoints: 22,
+    priority: 1,
+    detail: 'The source reports a doorbuster, its own best price seen, or a price clearly below recent offers.'
   },
   event: {
-    label: 'Event price',
-    short: 'EVENT',
-    explanation: 'A dated Black Friday sale price. No independent low-price claim was published.'
+    title: 'Event price',
+    badge: 'EVENT',
+    evidencePoints: 11,
+    priority: 2,
+    detail: 'A dated Black Friday price without an independent low-price claim. It is not presented as a record.'
   },
   routine: {
-    label: 'Routine sale',
-    short: 'ROUTINE',
-    explanation: 'A modest or recurring cut, not a rare low. It is shown for context, not promoted as exceptional.'
+    title: 'Routine sale',
+    badge: 'ROUTINE',
+    evidencePoints: 2,
+    priority: 3,
+    detail: 'A recurring or inflated-looking cut, listed for context below better-evidenced offers.'
   }
 });
 
-const evidenceWeight = { low: 26, strong: 18, event: 9, routine: 2 };
+export const verdicts = RULES;
+
+export function discountPercent(deal) {
+  const fraction = 1 - deal.sale / deal.was;
+  return Math.round(fraction * 100);
+}
+
+export function savedDollars(deal) {
+  const difference = deal.was - deal.sale;
+  return Math.round(difference * 100) / 100;
+}
+
+export function verdictInfo(deal) {
+  return RULES[deal.verdict] ?? RULES.event;
+}
+
+function freshnessPoints(isoDate) {
+  if (isoDate >= '2026-11-27') {
+    return 6;
+  }
+  if (isoDate >= '2026-11-25') {
+    return 4;
+  }
+  if (isoDate >= '2026-11-20') {
+    return 2;
+  }
+  return 1;
+}
 
 export function scoreParts(deal) {
-  const discount = Math.min(discountPercent(deal), 70) * 0.45;
-  const evidence = evidenceWeight[deal.verdict] ?? 0;
-  const freshness = deal.sourceDate >= '2026-11-27' ? 5 : deal.sourceDate >= '2026-11-25' ? 3 : 1;
-  const expiry = deal.expires ? 2 : 0;
+  const limitedCut = Math.min(discountPercent(deal), 70);
+  const cutPoints = Math.round(limitedCut * 0.42);
+  const evidencePoints = verdictInfo(deal).evidencePoints;
+  const datePoints = freshnessPoints(deal.sourceDate);
+  const endPoints = deal.expires ? 3 : 0;
   return {
-    discount: Math.round(discount),
-    evidence,
-    freshness,
-    expiry,
-    total: Math.min(99, Math.round(discount + evidence + freshness + expiry))
+    cut: cutPoints,
+    evidence: evidencePoints,
+    freshness: datePoints,
+    deadline: endPoints,
+    total: Math.min(99, cutPoints + evidencePoints + datePoints + endPoints)
   };
 }
 
@@ -45,6 +77,26 @@ export function scoreDeal(deal) {
   return scoreParts(deal).total;
 }
 
-export function verdictInfo(deal) {
-  return verdicts[deal.verdict] ?? verdicts.event;
+export function scoreExplanation(deal) {
+  const parts = scoreParts(deal);
+  const pieces = [
+    `${parts.cut} for the cut`,
+    `${parts.evidence} for evidence`,
+    `${parts.freshness} for the source date`,
+    `${parts.deadline} for a published end date`
+  ];
+  return `${parts.total} = ${pieces.join(' + ')}`;
+}
+
+export function compareVerdicts(left, right) {
+  return verdictInfo(left).priority - verdictInfo(right).priority;
+}
+
+export function buildCatalog(source) {
+  return source.map((deal) => ({
+    ...deal,
+    discount: discountPercent(deal),
+    saved: savedDollars(deal),
+    score: scoreDeal(deal)
+  }));
 }

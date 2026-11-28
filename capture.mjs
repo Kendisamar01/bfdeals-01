@@ -1,21 +1,25 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { readFile, mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('/workspace/node_modules/puppeteer');
-const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
-const port = 8188;
-const base = `http://127.0.0.1:${port}`;
-const shots = JSON.parse(await readFile(join(root, 'shots.json'), 'utf8'));
+const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
+const PORT = 8188;
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+const SHOT_PLAN = JSON.parse(await readFile(join(ROOT, 'shots.json'), 'utf8'));
+const { deals: sourceDeals } = await import('./app/data.js');
+const TOTAL_DEALS = sourceDeals.length;
 
-async function waitForServer() {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+async function awaitServer() {
+  for (let tries = 0; tries < 60; tries += 1) {
     try {
-      const response = await fetch(base);
-      if (response.ok) return;
+      const answer = await fetch(ORIGIN);
+      if (answer.ok) {
+        return;
+      }
     } catch {
       await new Promise((done) => setTimeout(done, 100));
     }
@@ -23,130 +27,234 @@ async function waitForServer() {
   throw new Error('Local server did not start');
 }
 
-const server = spawn(process.execPath, ['serve.ts', '--port', String(port)], {
-  cwd: root,
+function collectErrors(page) {
+  const seen = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      seen.push(message.text());
+    }
+  });
+  page.on('pageerror', (failure) => seen.push(String(failure)));
+  return seen;
+}
+
+async function visit(page, path) {
+  await page.goto(ORIGIN + path, { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true', { timeout: 10000 });
+}
+
+function clickInPage(page, selector) {
+  return page.evaluate((target) => {
+    const node = document.querySelector(target);
+    if (!node) {
+      throw new Error(`capture: missing ${target}`);
+    }
+    node.click();
+  }, selector);
+}
+
+function captureView(page) {
+  return page.evaluate(() => {
+    const all = [...document.querySelectorAll('.deal-card')];
+    const onScreen = all.filter((card) => {
+      const box = card.getBoundingClientRect();
+      return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
+    });
+    return {
+      totalCards: all.length,
+      onScreen: onScreen.length,
+      bannerCount: Number(document.querySelector('#result-count').textContent),
+      firstText: onScreen[0]?.innerText ?? '',
+      category: document.querySelector('#category').value,
+      discount: document.querySelector('#discount').value,
+      verdict: document.querySelector('#verdict').value,
+      sort: document.querySelector('#sort').value,
+      chipText: document.querySelector('#chips').innerText,
+      modalOpen: document.querySelector('#deal-dialog').hasAttribute('open'),
+      modalText: document.querySelector('#dialog-inner').innerText,
+      overflow: document.documentElement.scrollWidth - window.innerWidth
+    };
+  });
+}
+
+function verifyShot(shot, view) {
+  if (view.totalCards !== view.bannerCount || view.totalCards === 0) {
+    throw new Error(`${shot.file}: card count disagrees with the result count`);
+  }
+  if (view.onScreen === 0) {
+    throw new Error(`${shot.file}: no deal card is visible`);
+  }
+  if (view.overflow > 1) {
+    throw new Error(`${shot.file}: page overflows by ${view.overflow}px`);
+  }
+  for (const word of ['Checked', '% off', 'source', 'store']) {
+    if (!view.firstText.includes(word)) {
+      throw new Error(`${shot.file}: card is missing ${word}`);
+    }
+  }
+  if (shot.path.includes('category=Kitchen')) {
+    if (view.category !== 'Kitchen' || view.discount !== '40' || view.sort !== 'discount') {
+      throw new Error(`${shot.file}: kitchen filters did not apply`);
+    }
+  }
+  if (shot.path.includes('verdict=low') && view.verdict !== 'low') {
+    throw new Error(`${shot.file}: verdict filter did not apply`);
+  }
+  if (shot.dialog && (!view.modalOpen || !view.modalText.includes('Price source') || !view.modalText.includes('BFRIDAY'))) {
+    throw new Error(`${shot.file}: evidence dialog did not open with its price record`);
+  }
+}
+
+const server = spawn(process.execPath, ['serve.ts', '--port', String(PORT)], {
+  cwd: ROOT,
   stdio: 'inherit'
 });
 
 let browser;
 try {
-  await waitForServer();
+  await awaitServer();
   browser = await puppeteer.launch({
     executablePath: '/workspace/cph3/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome',
     headless: true,
-    env: { ...process.env, LD_LIBRARY_PATH: '/workspace/chrome-libs:/workspace/chrome-libs/root/usr/lib/x86_64-linux-gnu' },
+    env: {
+      ...process.env,
+      LD_LIBRARY_PATH: '/workspace/chrome-libs:/workspace/chrome-libs/root/usr/lib/x86_64-linux-gnu'
+    },
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
   });
-  await mkdir(join(root, 'screenshots'), { recursive: true });
+  await mkdir(join(ROOT, 'screenshots'), { recursive: true });
 
-  for (const shot of shots) {
+  for (const shot of SHOT_PLAN) {
     const page = await browser.newPage();
-    const errors = [];
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
+    const errors = collectErrors(page);
+    await page.setViewport({
+      width: shot.viewport.width,
+      height: shot.viewport.height,
+      deviceScaleFactor: 1
     });
-    page.on('pageerror', (error) => errors.push(String(error)));
+    await visit(page, shot.path);
 
-    await page.setViewport({ width: shot.viewport.width, height: shot.viewport.height, deviceScaleFactor: 1 });
-    await page.goto(base + shot.path, { waitUntil: 'networkidle0' });
-    await page.waitForFunction(() => document.documentElement.dataset.ready === 'true', { timeout: 10000 });
-
-    if (shot.scroll === '#deals' || shot.scroll === '#deal-grid') {
-      await page.evaluate((selector) => document.querySelector(selector)?.scrollIntoView({ block: 'start' }), shot.scroll);
-    } else if (typeof shot.scroll === 'number') {
+    if (typeof shot.scroll === 'number') {
       await page.evaluate((top) => window.scrollTo(0, top), shot.scroll);
+    } else if (shot.scroll) {
+      await page.evaluate(
+        (selector) => document.querySelector(selector)?.scrollIntoView({ block: 'start' }),
+        shot.scroll
+      );
     }
-    if (shot.dialog) await page.waitForSelector('#deal-dialog[open]');
-
-    const audit = await page.evaluate(() => {
-      const cards = [...document.querySelectorAll('.deal-card')];
-      const visible = cards.filter((card) => {
-        const rect = card.getBoundingClientRect();
-        return rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
-      });
-      return {
-        cards: cards.length,
-        visible: visible.length,
-        resultCount: Number(document.querySelector('#result-count').textContent),
-        firstCard: visible[0]?.innerText ?? '',
-        category: document.querySelector('#category').value,
-        discount: document.querySelector('#discount').value,
-        sort: document.querySelector('#sort').value,
-        dialogOpen: document.querySelector('#deal-dialog').hasAttribute('open'),
-        dialogText: document.querySelector('#dialog-inner').innerText
-      };
-    });
-
-    if (audit.cards !== audit.resultCount || audit.cards === 0) {
-      throw new Error(`${shot.file}: result count does not match rendered cards`);
-    }
-    if (audit.visible === 0) throw new Error(`${shot.file}: no deal card visible in viewport`);
-    for (const term of ['Checked', '% off', 'source', 'store']) {
-      if (!audit.firstCard.includes(term)) throw new Error(`${shot.file}: card is missing ${term}`);
-    }
-    if (shot.path.includes('category=Kitchen') && (audit.category !== 'Kitchen' || audit.discount !== '40' || audit.sort !== 'discount')) {
-      throw new Error(`${shot.file}: filters did not apply`);
-    }
-    if (shot.dialog && (!audit.dialogOpen || !audit.dialogText.includes('Price source'))) {
-      throw new Error(`${shot.file}: evidence dialog did not open`);
+    if (shot.dialog) {
+      await page.waitForSelector('#deal-dialog[open]');
     }
 
+    const view = await captureView(page);
+    verifyShot(shot, view);
     await page.screenshot({
-      path: join(root, 'screenshots', shot.file),
+      path: join(ROOT, 'screenshots', shot.file),
       type: 'jpeg',
       quality: 82,
       fullPage: false
     });
-
-    if (errors.length) throw new Error(`${shot.file} console errors: ${errors.join(' | ')}`);
-    console.log(`${shot.file}: captured`);
+    if (errors.length) {
+      throw new Error(`${shot.file} console errors: ${errors.join(' | ')}`);
+    }
+    console.log(`${shot.file}: captured (${view.onScreen} visible cards, ${view.overflow}px overflow)`);
     await page.close();
   }
 
-  const testPage = await browser.newPage();
-  const testErrors = [];
-  testPage.on('console', (message) => {
-    if (message.type() === 'error') testErrors.push(message.text());
-  });
-  testPage.on('pageerror', (error) => testErrors.push(String(error)));
-  await testPage.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
-  await testPage.goto(base, { waitUntil: 'networkidle0' });
-  await testPage.waitForFunction(() => document.documentElement.dataset.ready === 'true', { timeout: 10000 });
+  const page = await browser.newPage();
+  const errors = collectErrors(page);
+  await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
+  await visit(page, '');
 
-  await testPage.type('#search', 'AirPods');
-  await testPage.waitForFunction(() => document.querySelectorAll('.deal-card').length === 1);
-  const searched = await testPage.evaluate(() => ({
+  await page.type('#search', 'AirPods');
+  await page.waitForFunction(() => document.querySelectorAll('.deal-card').length === 2);
+  const searchResult = await page.evaluate(() => ({
     count: Number(document.querySelector('#result-count').textContent),
     text: document.querySelector('.deal-card').innerText,
     url: location.search
   }));
-  if (searched.count !== 1 || !searched.text.includes('AirPods') || !searched.url.includes('q=AirPods')) {
-    throw new Error('search did not filter the board');
+  if (
+    searchResult.count !== 2 ||
+    !searchResult.text.includes('AirPods') ||
+    !searchResult.url.includes('q=AirPods')
+  ) {
+    throw new Error('search did not find both checked AirPods stores');
   }
 
-  await testPage.click('#reset');
-  await testPage.waitForFunction(() => document.querySelectorAll('.deal-card').length === 40);
-  await testPage.select('#category', 'Toys');
-  await testPage.select('#discount', '40');
-  await testPage.waitForFunction(() => Number(document.querySelector('#result-count').textContent) < 40);
-  const filtered = await testPage.evaluate(() => ({
-    count: Number(document.querySelector('#result-count').textContent),
+  await clickInPage(page, '[data-detail-id]');
+  await page.waitForSelector('#deal-dialog[open]');
+  const twinText = await page.evaluate(() => document.querySelector('#dialog-inner').innerText);
+  if (!twinText.includes('Same product at another checked store')) {
+    throw new Error('cross-store comparison did not render');
+  }
+  await clickInPage(page, '.dialog-close');
+
+  await clickInPage(page, '#reset');
+  await page.waitForFunction(
+    (expected) => document.querySelectorAll('.deal-card').length === expected,
+    {},
+    TOTAL_DEALS
+  );
+  await page.select('#category', 'Toys');
+  await page.select('#discount', '40');
+  await page.waitForFunction(
+    (limit) => Number(document.querySelector('#result-count').textContent) < limit,
+    {},
+    TOTAL_DEALS
+  );
+  const filteredState = await page.evaluate(() => ({
     chips: document.querySelector('#chips').innerText,
     url: location.search
   }));
-  if (!filtered.chips.includes('Category: Toys') || !filtered.chips.includes('40% and up') || !filtered.url.includes('category=Toys')) {
+  if (
+    !filteredState.chips.includes('Category: Toys') ||
+    !filteredState.chips.includes('40% and up') ||
+    !filteredState.url.includes('category=Toys')
+  ) {
     throw new Error('category and discount filters did not apply');
   }
 
-  await testPage.click('[data-detail-id]');
-  await testPage.waitForSelector('#deal-dialog[open]');
-  await testPage.click('.dialog-close');
-  const dialogClosed = await testPage.evaluate(() => !document.querySelector('#deal-dialog').hasAttribute('open'));
-  if (!dialogClosed) throw new Error('detail dialog did not close');
-  if (testErrors.length) throw new Error(`interactive checks console errors: ${testErrors.join(' | ')}`);
-  console.log('interactive checks: passed');
-  await testPage.close();
+  await clickInPage(page, '#reset');
+  await page.select('#verdict', 'low');
+  await page.waitForFunction(() => document.querySelectorAll('.deal-card').length > 0);
+  const verdictState = await page.evaluate(() => ({
+    kinds: [...document.querySelectorAll('.deal-card')].map((card) => card.dataset.verdict),
+    chips: document.querySelector('#chips').innerText,
+    url: location.search
+  }));
+  if (
+    !verdictState.kinds.every((kind) => kind === 'low') ||
+    !verdictState.chips.includes('Verdict:') ||
+    !verdictState.url.includes('verdict=low')
+  ) {
+    throw new Error('verdict filter did not apply');
+  }
+
+  await clickInPage(page, '[data-quick-verdict="strong"]');
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.deal-card')].every((card) => card.dataset.verdict === 'strong')
+  );
+  await clickInPage(page, '#reset');
+  await page.waitForFunction(
+    (expected) => document.querySelectorAll('.deal-card').length === expected,
+    {},
+    TOTAL_DEALS
+  );
+  await clickInPage(page, '[data-detail-id]');
+  await page.waitForSelector('#deal-dialog[open]');
+  await clickInPage(page, '.dialog-close');
+  const isClosed = await page.evaluate(() => !document.querySelector('#deal-dialog').hasAttribute('open'));
+  if (!isClosed) {
+    throw new Error('detail dialog did not close');
+  }
+  if (errors.length) {
+    throw new Error(`interactive checks console errors: ${errors.join(' | ')}`);
+  }
+  console.log(`interactive checks: passed (${TOTAL_DEALS} deals)`);
+  await page.close();
 } finally {
-  if (browser) await browser.close();
+  if (browser) {
+    await browser.close();
+  }
   server.kill();
 }

@@ -1,114 +1,165 @@
-import { discountPercent, scoreParts, verdictInfo } from './score.js';
+import { discountPercent, savedDollars, scoreExplanation, verdictInfo } from './score.js';
 
-const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const CURRENCY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ESCAPES = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+};
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  })[char]);
+function safe(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ESCAPES[char]);
 }
 
-export function money(value) {
-  return Number.isInteger(value) ? `$${value}` : currency.format(value);
+export function money(amount) {
+  if (Number.isInteger(amount)) {
+    return `$${amount}`;
+  }
+  return CURRENCY.format(amount);
+}
+
+function utcStamp(iso, includeYear) {
+  const date = new Date(iso);
+  const pad = (part) => String(part).padStart(2, '0');
+  const day = `${pad(date.getUTCDate())} ${MONTHS[date.getUTCMonth()]}`;
+  const hour = `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
+  if (includeYear) {
+    return `${day} ${date.getUTCFullYear()}, ${hour}`;
+  }
+  return `${day}, ${hour}`;
 }
 
 export function checkedTime(iso) {
-  const date = new Date(iso);
-  const pad = (value) => String(value).padStart(2, '0');
-  return `${pad(date.getUTCDate())} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
+  return utcStamp(iso, true);
 }
 
-function shortCheck(iso) {
-  const date = new Date(iso);
-  const pad = (value) => String(value).padStart(2, '0');
-  return `${pad(date.getUTCDate())} ${months[date.getUTCMonth()]}, ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
+function peerLinks(deal, lookup) {
+  const peers = (deal.compareIds ?? []).map((id) => lookup.get(id)).filter(Boolean);
+  return peers
+    .map((peer) => {
+      const label = `also ${peer.store} ${money(peer.sale)} ↗`;
+      return `<a class="compare-flag" href="${safe(peer.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    })
+    .join('');
 }
 
-function savedAmount(deal) {
-  return money(Math.round((deal.was - deal.sale) * 100) / 100);
+function cardFooter(deal) {
+  return `<div class="card-foot">
+      <a class="source-link" href="${safe(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer">source ↗</a>
+      <a class="store-link" href="${safe(deal.url)}" target="_blank" rel="noopener noreferrer">store ↗</a>
+      <button type="button" data-detail-id="${safe(deal.id)}">details</button>
+    </div>`;
 }
 
-export function renderCard(deal) {
+export function renderCard(deal, lookup = new Map()) {
   const verdict = verdictInfo(deal);
-  const off = discountPercent(deal);
-  return `<article class="deal-card" data-verdict="${escapeHtml(deal.verdict)}">
+  const cut = discountPercent(deal);
+  const savings = money(savedDollars(deal));
+  const ending = deal.expires ? `ends ${deal.expires}` : 'no end date published';
+  return `<article class="deal-card" data-verdict="${safe(deal.verdict)}">
     <div class="card-head">
-      <span class="merchant">${escapeHtml(deal.store)}</span>
-      <span class="category-tag">${escapeHtml(deal.category)}</span>
-      <span class="score"><b>${deal.score}</b><small>score</small></span>
+      <span class="merchant">${safe(deal.store)}</span>
+      <span class="category-tag">${safe(deal.category)}</span>
+      <span class="verdict-tag">${safe(verdict.badge)}</span>
+      <span class="score" title="${safe(scoreExplanation(deal))}"><b>${deal.score}</b><small>score</small></span>
     </div>
-    <h3 class="product">${escapeHtml(deal.product)}</h3>
+    <h3 class="product">${safe(deal.product)}</h3>
     <div class="price-line">
       <span class="now">${money(deal.sale)}</span>
       <span class="was">${money(deal.was)}</span>
-      <span class="off">${off}% off</span>
+      <span class="off">${cut}% off</span>
+      <span class="saved">save ${savings}</span>
     </div>
+    <p class="why"><b>${safe(verdict.title)}:</b> ${safe(deal.evidence)}</p>
     <div class="proof-line">
-      <span class="verdict-tag">${escapeHtml(verdict.short)}</span>
-      <span>Save ${savedAmount(deal)}${deal.expires ? ` · ends ${escapeHtml(deal.expires)}` : ''}</span>
+      <span>Source: ${safe(deal.source)} · ${safe(deal.sourceDate)}</span>
+      <span>Checked ${safe(utcStamp(deal.checked, false))}</span>
     </div>
-    <p class="why"><b>Why:</b> ${escapeHtml(deal.evidence)}</p>
-    <div class="source-line">Source: ${escapeHtml(deal.source)}</div>
-    <div class="card-foot">
-      <span class="checked">Checked ${escapeHtml(shortCheck(deal.checked))}</span>
-      <span class="card-links">
-        <a href="${escapeHtml(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer">source ↗</a>
-        <a class="store-link" href="${escapeHtml(deal.url)}" target="_blank" rel="noopener noreferrer">store ↗</a>
-        <button type="button" data-detail-id="${escapeHtml(deal.id)}">details</button>
-      </span>
+    <div class="condition-line">
+      <span class="expiry">${safe(ending)}</span>
+      ${peerLinks(deal, lookup)}
+      <span class="condition">${safe(deal.condition)}</span>
     </div>
+    ${cardFooter(deal)}
   </article>`;
 }
 
 export function renderCards(deals) {
-  if (!deals.length) {
-    return '<div class="empty-state"><h3>No deals match those filters</h3><p>Try a wider discount, another store or a different search.</p></div>';
+  if (deals.length === 0) {
+    return '<div class="empty-state"><h3>No deals match those filters</h3><p>Try a wider discount, another store, a different verdict or a shorter search.</p></div>';
   }
-  return deals.map(renderCard).join('');
+  const lookup = new Map(deals.map((deal) => [deal.id, deal]));
+  return deals.map((deal) => renderCard(deal, lookup)).join('');
+}
+
+export function renderPick(deal, position) {
+  const verdict = verdictInfo(deal);
+  return `<div class="pick-row">
+    <span class="pick-rank">${position + 1}</span>
+    <div class="pick-body">
+      <b>${safe(deal.product)}</b>
+      <span>${safe(deal.store)} · ${safe(verdict.title)}</span>
+    </div>
+    <div class="pick-price"><strong>${money(deal.sale)}</strong><small>${discountPercent(deal)}% off</small></div>
+  </div>`;
+}
+
+function listRow(deal, caption) {
+  const link = `<a href="${safe(deal.url)}" target="_blank" rel="noopener noreferrer">${money(deal.sale)} ↗</a>`;
+  return `<li><span>${safe(caption)}</span>${link}</li>`;
 }
 
 export function renderDialog(deal, catalog) {
   const verdict = verdictInfo(deal);
-  const off = discountPercent(deal);
-  const parts = scoreParts(deal);
-  const peers = catalog
+  const twins = (deal.compareIds ?? [])
+    .map((id) => catalog.find((item) => item.id === id))
+    .filter(Boolean);
+  const cousinDeals = catalog
     .filter((item) => item.category === deal.category && item.id !== deal.id)
-    .sort((a, b) => b.score - a.score)
+    .filter((item) => twins.every((twin) => twin.id !== item.id))
+    .sort((left, right) => right.score - left.score)
     .slice(0, 3);
-  const peerRows = peers.map((item) => `<li><span>${escapeHtml(item.store)} · ${escapeHtml(item.product)}</span><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${money(item.sale)} ↗</a></li>`).join('');
+
+  const twinBlock = twins.length
+    ? `<div class="peer-block"><h3>Same product at another checked store</h3><ul>${twins.map((peer) => listRow(peer, peer.store)).join('')}</ul></div>`
+    : '';
+  const cousinBlock = cousinDeals.length
+    ? `<div class="peer-block"><h3>Other checked ${safe(deal.category.toLowerCase())} deals</h3><ul>${cousinDeals.map((peer) => listRow(peer, `${peer.store} · ${peer.product}`)).join('')}</ul></div>`
+    : '';
+
   return `<div class="dialog-top">
       <div>
-        <p class="eyebrow">${escapeHtml(deal.store)} · ${escapeHtml(deal.category)} · score ${deal.score}</p>
-        <h2>${escapeHtml(deal.product)}</h2>
+        <p class="eyebrow">${safe(deal.store)} · ${safe(deal.category)} · score ${deal.score}</p>
+        <h2>${safe(deal.product)}</h2>
       </div>
       <button class="dialog-close" type="button" aria-label="Close detail">×</button>
     </div>
     <div class="price-line dialog-price">
       <span class="now">${money(deal.sale)}</span>
       <span class="was">${money(deal.was)}</span>
-      <span class="off">${off}% off</span>
-      <span class="saved">Save ${savedAmount(deal)}</span>
+      <span class="off">${discountPercent(deal)}% off</span>
+      <span class="saved">save ${money(savedDollars(deal))}</span>
     </div>
     <div class="dialog-verdict">
-      <strong>${escapeHtml(verdict.label)}</strong>
-      <p>${escapeHtml(deal.evidence)}</p>
-      <small>${escapeHtml(verdict.explanation)}</small>
+      <strong>${safe(verdict.title)}</strong>
+      <p>${safe(deal.evidence)}</p>
+      <small>${safe(verdict.detail)}</small>
     </div>
     <div class="dialog-meta">
-      <div><span>Price checked</span><b>${escapeHtml(checkedTime(deal.checked))}</b></div>
-      <div><span>Price source</span><b><a href="${escapeHtml(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(deal.source)} ↗</a></b></div>
-      <div><span>Published end</span><b>${deal.expires ? escapeHtml(deal.expires) : 'None published'}</b></div>
-      <div><span>Score math</span><b>${parts.total} = ${parts.discount} cut + ${parts.evidence} evidence + ${parts.freshness} source date + ${parts.expiry} expiry</b></div>
-      <div><span>Condition</span><b>${escapeHtml(deal.condition)}</b></div>
+      <div><span>Price checked</span><b>${safe(checkedTime(deal.checked))}</b></div>
+      <div><span>Price source</span><b><a href="${safe(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer">${safe(deal.source)} ↗</a></b></div>
+      <div><span>Source published</span><b>${safe(deal.sourceDate)}</b></div>
+      <div><span>Published end</span><b>${deal.expires ? safe(deal.expires) : 'None published'}</b></div>
+      <div><span>Score math</span><b>${safe(scoreExplanation(deal))}</b></div>
+      <div><span>Condition</span><b>${safe(deal.condition)}</b></div>
     </div>
-    ${peerRows ? `<div class="peer-block"><h3>Other checked ${escapeHtml(deal.category.toLowerCase())} deals</h3><ul>${peerRows}</ul></div>` : ''}
+    ${twinBlock}
+    ${cousinBlock}
     <div class="dialog-actions">
-      <a href="${escapeHtml(deal.url)}" target="_blank" rel="noopener noreferrer">Open at ${escapeHtml(deal.store)} ↗</a>
-      <a class="secondary" href="${escapeHtml(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer">Read price record ↗</a>
+      <a href="${safe(deal.url)}" target="_blank" rel="noopener noreferrer">Open at ${safe(deal.store)} ↗</a>
+      <a class="secondary" href="${safe(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer">Read price record ↗</a>
     </div>`;
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Forty checked Black Friday 2026 deals with real store prices, source links, expiry dates and honest verdicts.">
+  <meta name="description" content="A checked Black Friday 2026 deal board: real prices, named stores, dated sources, honest verdicts and direct product links.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title>Deal Ledger — Black Friday prices with receipts</title>
   <link rel="stylesheet" href="/style.css">
@@ -18,7 +18,8 @@
       </a>
       <nav class="header-nav" aria-label="Main navigation">
         <a href="#deals">The board</a>
-        <a href="#method">How we score</a>
+        <a href="#verdicts">Verdicts</a>
+        <a href="#method">Method</a>
       </nav>
       <div class="header-date" id="header-date"></div>
     </div>
@@ -28,20 +29,18 @@
     <section class="hero shell">
       <div class="hero-main">
         <p class="eyebrow">Black Friday / Cyber Monday 2026</p>
-        <h1>Real deals.<br><span>Receipts attached.</span></h1>
-        <p class="hero-text">Forty live offers read from named stores and dated deal sources. Each card shows the sale price, prior price, exact cut, source, check time and whether the discount is genuinely good.</p>
+        <h1>Black Friday,<br><span>with receipts.</span></h1>
+        <p class="hero-text">Named products at named stores. Each card carries the sale price, the prior price, the exact cut, a dated price source, the check time and an honest verdict — plus a direct link to buy.</p>
         <div class="hero-stats" aria-label="Board summary">
           <div class="stat"><strong id="stat-deals">—</strong><span>deals checked</span></div>
           <div class="stat"><strong id="stat-stores">—</strong><span>stores</span></div>
+          <div class="stat"><strong id="stat-categories">—</strong><span>categories</span></div>
           <div class="stat"><strong id="stat-discount">—</strong><span>biggest cut</span></div>
         </div>
       </div>
-      <aside class="top-pick" aria-label="Top scored deal">
-        <div class="pick-top"><span>Top score today</span><b id="top-score">—</b></div>
-        <p class="pick-label">Best verified signal</p>
-        <h2 id="top-product">Loading checked deals…</h2>
-        <p class="pick-price"><strong id="top-price">—</strong> at <span id="top-store">—</span></p>
-        <a href="#deals">See the board <span aria-hidden="true">→</span></a>
+      <aside class="signal-panel" aria-label="Strongest verified signals">
+        <div class="signal-head"><span>Strongest signals</span><b>score-ranked</b></div>
+        <div id="top-picks" class="pick-list"></div>
       </aside>
     </section>
 
@@ -70,12 +69,17 @@
         <label class="field field-small">
           <span>Discount</span>
           <select id="discount">
-            <option value="0">Any discount</option>
+            <option value="0">Any cut</option>
             <option value="20">20% and up</option>
             <option value="40">40% and up</option>
             <option value="50">50% and up</option>
             <option value="60">60% and up</option>
+            <option value="70">70% and up</option>
           </select>
+        </label>
+        <label class="field field-small">
+          <span>Verdict</span>
+          <select id="verdict"><option value="">All verdicts</option></select>
         </label>
         <label class="field field-small">
           <span>Sort</span>
@@ -84,11 +88,19 @@
             <option value="discount">Biggest discount</option>
             <option value="price">Lowest price</option>
             <option value="savings">Most dollars off</option>
+            <option value="checked">Newest check</option>
             <option value="store">Store A–Z</option>
           </select>
         </label>
         <button class="reset-button" id="reset" type="button">Reset</button>
       </form>
+
+      <div class="quick-verdicts" aria-label="Jump to a verdict">
+        <span>Show me</span>
+        <button type="button" data-quick-verdict="low">documented lows</button>
+        <button type="button" data-quick-verdict="strong">strong prices</button>
+        <button type="button" data-quick-verdict="routine">routine sales</button>
+      </div>
 
       <p class="checked-note" id="checked-note"></p>
 
@@ -100,16 +112,29 @@
       <div class="deal-grid" id="deal-grid" aria-live="polite"></div>
     </section>
 
+    <section class="legend shell" id="verdicts">
+      <div class="legend-head">
+        <p class="eyebrow">Read the verdict</p>
+        <h2>A discount is not proof</h2>
+      </div>
+      <div class="legend-grid">
+        <article data-kind="low"><b>Documented low</b><span>The source explicitly calls it a low, best-ever or lowest-of-year price.</span></article>
+        <article data-kind="strong"><b>Strong price</b><span>A doorbuster, best price seen or clearly better than recent offers.</span></article>
+        <article data-kind="event"><b>Event price</b><span>A dated Black Friday price with no independent low-price claim.</span></article>
+        <article data-kind="routine"><b>Routine sale</b><span>A recurring or inflated-looking cut, shown for context and ranked last.</span></article>
+      </div>
+    </section>
+
     <section class="method shell" id="method">
       <div class="method-head">
         <p class="eyebrow">The standard</p>
         <h2>Three checks, then a score</h2>
-        <p class="method-intro">A price alone is not a deal. Each listing carries the evidence behind it, and the score rewards a large cut only when the published record supports it.</p>
+        <p class="method-intro">Every card links the store and the price record behind it. The score rewards a large cut only when published evidence supports it, and it never rewards an unverified claim.</p>
       </div>
       <div class="method-grid">
-        <article><span class="method-number">01</span><h3>Price + source</h3><p>The sale price and prior price are read from the named store or a dated deals source, then stamped with the check time.</p></article>
-        <article><span class="method-number">02</span><h3>Honest verdict</h3><p>New low, strong price, event price or routine sale. A routine promotion never wears a record-low badge.</p></article>
-        <article><span class="method-number">03</span><h3>Act before it ends</h3><p>Expiry is shown when the store publishes one, with the direct store link and the source record on every card.</p></article>
+        <article><span class="method-number">01</span><h3>Price + source</h3><p>Sale price, prior price and exact percentage are read from the named store or a dated deals source, then stamped with the check time.</p></article>
+        <article><span class="method-number">02</span><h3>Honest verdict</h3><p>Documented low, strong price, event price or routine sale. A routine promotion never wears a record-low badge.</p></article>
+        <article><span class="method-number">03</span><h3>Act before it ends</h3><p>Expiry and conditions appear when the store or source publishes one, with a direct store link on every card.</p></article>
       </div>
     </section>
   </main>
@@ -117,7 +142,7 @@
   <footer class="site-footer">
     <div class="shell footer-inner">
       <p><strong>Deal Ledger</strong> is an independent price board. Prices move quickly; confirm the price at the store before checkout.</p>
-      <p>All prices read 28 November 2026.</p>
+      <p id="footer-date"></p>
     </div>
   </footer>
 
