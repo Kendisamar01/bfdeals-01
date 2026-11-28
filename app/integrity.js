@@ -3,8 +3,10 @@ export const WINDOW_START = '2026-11-16';
 export const WINDOW_END = '2026-11-28';
 export const CHECK_FLOOR = '2026-11-16T00:00:00Z';
 export const CHECK_CEILING = '2026-11-28T23:59:59Z';
+export const CHECK_STAMP = '2026-11-28T15:20:00Z';
+export const DEAL_TOTAL = 206;
 export const DEAL_MIN = 150;
-export const DEAL_MAX = 179;
+export const DEAL_MAX = DEAL_TOTAL;
 export const REQUIRED_MARKUP_IDS = Object.freeze([
   'fatal',
   'search',
@@ -171,11 +173,11 @@ export function auditDeals(deals) {
       issues.push(note);
     }
   }
-  if (deals.length < DEAL_MIN || deals.length > DEAL_MAX) {
+  if (deals.length !== DEAL_TOTAL) {
     issues.push(`deal count outside the expected range: ${deals.length}`);
   }
   const counts = countByKind(deals);
-  if (counts.low < 6 || counts.strong < 12 || counts.event < 40) {
+  if (counts.low < 12 || counts.strong < 16 || counts.event < 40) {
     issues.push(`too few evidenced deals: ${JSON.stringify(counts)}`);
   }
   if (uniqueIn(deals, 'category') < 36 || uniqueIn(deals, 'store') < 20) {

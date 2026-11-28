@@ -51,15 +51,26 @@ function searchable(deal) {
   ].join(' ').toLowerCase();
 }
 
+export function searchTerms(query) {
+  return String(query ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function matchesSearch(deal, terms) {
+  if (terms.length === 0) {
+    return true;
+  }
+  const haystack = searchable(deal);
+  return terms.every((term) => haystack.includes(term));
+}
+
 export function applyFilters(catalog, state) {
-  const phrase = state.query.trim().toLowerCase();
+  const terms = searchTerms(state.query);
   const matches = catalog.filter((deal) => {
     if (state.category && deal.category !== state.category) return false;
     if (state.store && deal.store !== state.store) return false;
     if (state.verdict && deal.verdict !== state.verdict) return false;
     if (state.discount > 0 && discountOf(deal) < state.discount) return false;
-    if (!phrase) return true;
-    return searchable(deal).includes(phrase);
+    return matchesSearch(deal, terms);
   });
 
   return matches.sort((left, right) => {

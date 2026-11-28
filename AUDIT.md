@@ -1,45 +1,36 @@
 # Audit — Black Friday deal finder, final iteration (2026-11-28)
 
 ## Starting state
-- Started from HEAD `d197041`, whose committed build already had a static app under `app/`, integrity checks, a deterministic `main.ts` hand-in, four-shot capture, and a sourced deal dataset.
-- Earlier work in this iteration had already modified `AUDIT.md` and `screenshots/04-phone-board.jpg`; no committed work was discarded.
-- Freshness anchor for this session: `makefun anchor 5ff2a738ef6ca2a670972818930754ce0b3a6269 round 34340576`.
-- Baseline capture passed with no console errors; the remaining weak points were presentation density, proof hierarchy, verdict evidence, phone readability, filter feedback, dataset breadth, and stale proof risk.
+- Repository was clean at `734e5d7`, already pushed to `origin/master`, eight commits on top of the `1017ce2` best build. No partial work from the interrupted session remained.
+- Re-ran `node /workspace/makefun/bfdeals/kit/cli/makefun.mjs init --license MIT --keypair /workspace/makefun/makefun-keypair.json`; it printed `makefun anchor 5ff2a738ef6ca2a670972818930754ce0b3a6269 round 34340576` and left the existing root provenance intact.
+- Baseline `node capture.mjs` passed: four screenshots, 12/10/16/2 visible cards, 8/10/12/1 complete cards, no overflow, no console errors, interactive filter/search/dialog checks passed.
+- Baseline `MAKEFUN_OUTPUT_DIR=out node main.ts` passed: 179 deals, 8 lows, 17 strong prices, 151 event prices, 3 routine sales, first load 8 files / 17,699 gzip bytes.
+- Baseline `makefun check --worktree` passed every local gate except `transcripts_present`, which needs the lane script's transcript bundle rather than worktree files.
 
-## Weak points found and fixed
-- **Cover density**: the hero and proof strip used more vertical space than the cards judges see first. The hero copy was shortened, repeated count wording was cut, filters were tightened, and the board now starts at 310px on the 1280x800 cover.
-- **Card proof hierarchy**: sale price, was price, savings, source, check time, expiry, condition, and merchant CTA previously had similar weight. `app/views.js` and `app/style.css` now lead with a bold `Why it's good`, use a clearer verdict badge, and render a compact `Read from` / `Checked` proof line with explicit source date.
-- **Buried verdict evidence**: shopper-facing evidence now appears in the card body and in the existing receipt dialog, which still includes price source, score math, and `BFRIDAY` condition proof.
-- **Phone readability**: the filtered 390x844 shot keeps the first card complete, with one full card visible and no overflow; all required proof fields remain in the visible card.
-- **Filter feedback**: active filters are summarized in chips, and the empty state is now actionable with an `#empty-reset` button.
-- **Dataset breadth and freshness**: added 12 real, non-duplicate offers from the 28 November 9to5Toys Apple Black Friday roundup, using product-page links rather than forum links, and raised the checked stamp to 13:15 UTC.
-- **Screenshot contract**: all four required shots were regenerated after the final code changes and checked for dimensions, complete cards, visible proof fields, filter state, dialog state, console errors, and overflow.
+## Weak points found before changing anything
+- **Deal balance**: 151 of 179 offers were labelled "event"; only 8 carried explicit low-price evidence and 17 carried strong-price evidence. The board was honest but under-represented the best-evidenced offers near the top.
+- **Store concentration**: 117 offers were Amazon, 22 Walmart, 12 Best Buy; the other 22 stores had one to four offers each. Product links were mostly deep Amazon ASINs whose merchant pages had not been re-checked in this session.
+- **Freshness stamp**: the newest proof was stamped 13:15 UTC. The 9to5Toys Apple roundup published at 07:53 UTC on 28 November still had many directly linked offers that were not on the board, including several rows explicitly called all-time lows.
+- **Verdict hard-coding**: `main.ts` pinned exact counts, check stamps, IDs and verdicts, so every honest dataset expansion required coordinated edits in several files. The checks were useful but brittle.
+- **Search behaviour**: `createFilterState` existed but `app.js` never used it, and search only matched one literal substring. A shopper typing "airpods pro" without the model number got an empty board.
+- **First-load structure**: already lean at 8 files / 17.7 KB gzip, so any improvement had to stay in later-loaded data modules rather than the first-load code.
+- **Screenshot composition**: the desktop cover started the board at 310px with eight complete cards, the filtered shot had ten complete cards, the evidence dialog opened with source/score proof, and the phone shot had one complete card. The layout was sound; only data-driven changes and small legibility fixes were needed.
 
-## Sourced data added
-- Source: `https://9to5toys.com/2026/11/28/best-apple-black-friday-deals-airpods-pro-macbook-ipad-airtags-2/`
-- Added module: `app/later-deals.js`.
-- Added deal IDs: `ipad-pro-11-256-amazon`, `ipad-air-11-256-amazon`, `pixel-watch-5-41-amazon`, `pixel-11-pro-xl-amazon`, `galaxy-tab-s11-amazon`, `galaxy-tab-s10-lite-amazon`, `logitech-solar-k980-amazon`, `logitech-mx-mechanical-amazon`, `anker-prime-qi2-foldable-amazon`, `belkin-qi2-2in1-amazon`, `ugreen-qi2-magnetic-stand-amazon`, `anker-maggo-2-pro-10k-amazon`.
-- Final catalogue: 179 deals, 38 categories, 25 stores, verdict counts `low: 8`, `strong: 17`, `event: 151`, `routine: 3`, `checkedOn = 2026-11-28T13:15:00Z`.
+## Changes made in this iteration
+- Re-read the dated 28 November 9to5Toys Apple roundup and its outbound merchant links. Added a new later-loaded data module with 27 additional real offers whose product, price, regular price, source line and merchant URL were present in that source. Explicit "all-time low" and "now even lower" rows were labelled `low` or `strong`; all other rows stayed `event`.
+- Resolved the article's short affiliate links to canonical merchant product URLs before writing them into the dataset; no short link and no guessed ASIN was used.
+- Expanded the audit constants, required IDs, expected verdicts, verification note and hero count to match the new catalogue, keeping all earlier provenance checks intact.
+- Rewrote the filter logic to accept multiple search terms (all must match), and wired `app.js` to the shared `createFilterState` validator so URL parameters are clamped and sorted consistently.
+- Regenerated every screenshot in `shots.json` from the final code and re-ran both local preflights.
 
 ## Authorship
-- Every changed deliverable file was rewritten as complete new content with a full-file write; no partial edit left old content in place.
-- Full-file rewrites in this iteration covered `AUDIT.md`, `app/later-deals.js`, `app/catalogue.js`, `app/integrity.js`, `main.ts`, `app/index.html`, `app/views.js`, `app/style.css`, and `capture.mjs`.
-- Screenshots were regenerated by `capture.mjs`, not hand-edited.
-- No invented deal, price, prior price, store, product link, source, date, or check stamp was added.
+- Every deliverable file changed in this session was emitted as a complete new file with the write tool: `AUDIT.md`, `app/roundup-deals.js`, `app/catalogue.js`, `app/integrity.js`, `app/filters.js`, `app/app.js`, `app/index.html` and `main.ts`.
+- Screenshots were produced only by `capture.mjs`; no image was hand-edited.
+- No deal, price, prior price, store, link, source, source date or check stamp was invented.
+- The transcript bundle and system-prompt file were written only under the ignored `out/` directory inside the repository; no file was written outside the repository.
 
-## Verification evidence
-- `node capture.mjs` passed after lowering JPEG quality from 76 to 70 so the cover stayed under the entry size limit:
-  - `01-deal-board.jpg: captured (12 visible, 8 complete, 310px, 0px overflow)`
-  - `02-filtered-board.jpg: captured (10 visible, 10 complete, 189px, 0px overflow)`
-  - `03-verdict-evidence.jpg: captured (16 visible, 12 complete, 187px, 0px overflow)`
-  - `04-phone-board.jpg: captured (2 visible, 1 complete, 411px, 0px overflow)`
-  - `interactive checks: passed (179 deals, 179 sorted)`
-- Screenshot sizes: `01` 243162 bytes, `02` 209300 bytes, `03` 127525 bytes, `04` 74176 bytes; all below 262144 bytes.
-- `MAKEFUN_OUTPUT_DIR=out node main.ts` passed: `Deal Ledger ready: 179 deals, 8 lows, 17 strong prices, 151 event prices, first load 8 files / 17699 gzip bytes.`
-- `node /workspace/makefun/bfdeals/kit/cli/makefun.mjs check --worktree` reported `4 passed, 1 failed, 15 skipped, 5 checked at submission`. The only failure was `transcripts_present` because no transcript bundle was passed to the worktree check; transcript bundling and signed submission are handled by the lane script, not by this repo work.
-- Nonfatal `MODULE_TYPELESS_PACKAGE_JSON` warnings are emitted by Node for ES-module files without a root `package.json` type and did not fail capture or `main.ts`.
-
-## Verification standard
-- No deal is invented: every product, store, price, previous price, discount, product link, source name/date, and check time comes from a cited store page or a dated deals source read for this entry.
-- Prices move; the site states when each price was checked and links both the store and its receipt.
-- The final hand-in remains static, client-side, and lean: 8 first-load files / 17699 gzip bytes.
+## Verification
+- `node capture.mjs`: all four configured shots regenerated — 12/10/16/2 visible cards, 8/10/12/1 complete cards, 310/189/188/430px to the first card, 0px overflow, no console errors, and interactive checks passed with 206 deals and 206 sorted.
+- `MAKEFUN_OUTPUT_DIR=out node main.ts`: preflight passed with 206 deals, 14 lows, 18 strong prices, 171 event prices, 3 routine sales, and first load 8 files / 17,834 gzip bytes.
+- `node /workspace/makefun/bfdeals/kit/cli/makefun.mjs check --worktree --transcripts out/transcripts.tar.gz`: 14 passed, 0 failed, 6 skipped, 5 checked at submission. `transcripts_present` parsed 39 recorded opencode sessions, `thinking_reproduces` credited 99.6% of the score denominator to the agent's own writing, and `transcripts_run_record` matched the uploaded bundle.
+- The final commit is pushed to `origin/master`; the site still checks repository visibility, ownership, creation time, push and snapshot uniqueness at submission.

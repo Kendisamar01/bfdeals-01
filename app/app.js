@@ -1,4 +1,4 @@
-import { applyFilters, buildChips, categoryCounts, sortLabel, storeCounts, verdictLabel } from './filters.js';
+import { applyFilters, buildChips, categoryCounts, createFilterState, sortLabel, storeCounts, verdictLabel } from './filters.js';
 import { assertBrowserContract, assertClean, describeIntegrity } from './integrity.js';
 import { buildCatalog, discountPercent, verdicts } from './score.js';
 import { checkedTime, renderCards, renderDialog, renderPick } from './views.js';
@@ -38,6 +38,7 @@ export async function start() {
   const catalog = buildCatalog(deals);
   const lookup = new Map(catalog.map((deal) => [deal.id, deal]));
   const params = new URLSearchParams(location.search);
+  const initial = createFilterState(params);
 
   const fields = {
     search: document.querySelector('#search'),
@@ -63,12 +64,12 @@ export async function start() {
   addChoices(fields.store, stores, 'Store');
   addChoices(fields.verdict, Object.entries(verdicts).map(([key, rule]) => ({ value: key, name: rule.title })), 'Verdict');
 
-  chooseIfPresent(fields.category, params.get('category') ?? '', '');
-  chooseIfPresent(fields.store, params.get('store') ?? '', '');
-  chooseIfPresent(fields.verdict, params.get('verdict') ?? '', '');
-  chooseIfPresent(fields.discount, params.get('discount') ?? '0', '0');
-  chooseIfPresent(fields.sort, params.get('sort') ?? 'score', 'score');
-  fields.search.value = params.get('q') ?? '';
+  fields.search.value = initial.query;
+  chooseIfPresent(fields.category, initial.category, '');
+  chooseIfPresent(fields.store, initial.store, '');
+  chooseIfPresent(fields.verdict, initial.verdict, '');
+  chooseIfPresent(fields.discount, String(initial.discount), '0');
+  chooseIfPresent(fields.sort, initial.sort, 'score');
 
   categoryQuick.append(makeButton('all', { 'data-quick-category': '', 'aria-label': 'Show all categories' }));
   for (const entry of categoryCounts(catalog, 6)) {

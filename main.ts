@@ -4,8 +4,10 @@ import { fileURLToPath } from 'node:url';
 import {
   ACCEPTED_KINDS,
   CHECK_FLOOR,
+  CHECK_STAMP,
   DEAL_MAX,
   DEAL_MIN,
+  DEAL_TOTAL,
   REQUIRED_MARKUP_IDS,
   WINDOW_END,
   WINDOW_START,
@@ -39,6 +41,7 @@ const REQUIRED_APP_FILES = [
   'fresh-deals.js',
   'new-deals.js',
   'later-deals.js',
+  'roundup-deals.js',
   'catalogue.js',
   'favicon.svg'
 ];
@@ -52,7 +55,16 @@ const FIRST_LOAD_FILES = [
   'score.js',
   'views.js'
 ];
-const LATER_LOAD_FILES = ['data.js', 'extra-deals.js', 'curated-deals.js', 'fresh-deals.js', 'new-deals.js', 'later-deals.js', 'catalogue.js'];
+const LATER_LOAD_FILES = [
+  'data.js',
+  'extra-deals.js',
+  'curated-deals.js',
+  'fresh-deals.js',
+  'new-deals.js',
+  'later-deals.js',
+  'roundup-deals.js',
+  'catalogue.js'
+];
 const REQUIRED_DEAL_IDS = [
   'airpods-pro-3-walmart',
   'airpods-pro-3-amazon',
@@ -148,7 +160,34 @@ const REQUIRED_DEAL_IDS = [
   'anker-prime-qi2-foldable-amazon',
   'belkin-qi2-2in1-amazon',
   'ugreen-qi2-magnetic-stand-amazon',
-  'anker-maggo-2-pro-10k-amazon'
+  'anker-maggo-2-pro-10k-amazon',
+  'macbook-pro-m6-14-1tb-amazon',
+  'apple-watch-12-46-amazon',
+  'anker-150w-travel-station-amazon',
+  'pixelsnap-ring-stand-amazon',
+  'galaxy-buds-4-pro-amazon',
+  'ipad-mini-oled-amazon',
+  'pixel-watch-5-45-amazon',
+  'ipad-pro-11-1tb-amazon',
+  'ipad-air-13-128-amazon',
+  'ipad-air-13-256-amazon',
+  'pixel-watch-5-41-lte-amazon',
+  'pixel-watch-5-45-lte-amazon',
+  'logitech-mx-keys-s-mac-amazon',
+  'logitech-mx-keys-mini-mac-amazon',
+  'logitech-mx-keys-combo-amazon',
+  'logitech-lift-mouse-amazon',
+  'logitech-mx-anywhere-3s-mac-amazon',
+  'anker-prime-3in1-station-amazon',
+  'belkin-qi2-3in1-foldable-amazon',
+  'ugreen-magflow-3in1-amazon',
+  'ecoflow-rapid-mag-3in1-amazon',
+  'ugreen-qi2-pad-amazon',
+  'ugreen-magflow-car-charger-amazon',
+  'galaxy-z-fold-8-512-amazon',
+  'pixel-11-pro-512-amazon',
+  'macbook-neo-512-amazon',
+  'iphone-air-256-bestbuy'
 ];
 const EXPECTED_VERDICTS = {
   'beats-studio-pro-walmart': 'event',
@@ -168,7 +207,14 @@ const EXPECTED_VERDICTS = {
   'sonos-beam-2-amazon': 'event',
   'elegoo-centauri-2-elegoo': 'event',
   'pixel-watch-5-41-amazon': 'strong',
-  'anker-prime-qi2-foldable-amazon': 'strong'
+  'anker-prime-qi2-foldable-amazon': 'strong',
+  'macbook-pro-m6-14-1tb-amazon': 'low',
+  'apple-watch-12-46-amazon': 'low',
+  'anker-150w-travel-station-amazon': 'low',
+  'pixelsnap-ring-stand-amazon': 'low',
+  'galaxy-buds-4-pro-amazon': 'low',
+  'ipad-mini-oled-amazon': 'low',
+  'pixel-watch-5-45-amazon': 'strong'
 };
 const EXPECTED_CATEGORIES = [
   '3D printing',
@@ -246,12 +292,12 @@ async function auditCatalogue() {
   if (!saleWindow.includes('Cyber Monday')) {
     fail('sale window lost Cyber Monday');
   }
-  if (!verificationNote.includes('179 prices') || !verificationNote.includes('28 November 2026') || !verificationNote.includes('13:15 UTC')) {
+  if (!verificationNote.includes(`${DEAL_TOTAL} prices`) || !verificationNote.includes('28 November 2026') || !verificationNote.includes('15:20 UTC')) {
     fail('verification note lost its read date');
   }
 
   const checkedAt = moment(checkedOn, 'checkedOn');
-  if (checkedAt !== Date.parse('2026-11-28T13:15:00Z')) {
+  if (checkedAt !== Date.parse(CHECK_STAMP)) {
     fail('catalogue check stamp drifted from the published proof');
   }
   const report = assertClean(deals);
@@ -266,7 +312,7 @@ async function auditCatalogue() {
   if (categories.size < 37 || stores.size < 25) {
     fail(`thin coverage (${categories.size} categories, ${stores.size} stores)`);
   }
-  if (report.counts.low < 6 || report.counts.strong < 12 || report.counts.event < 40) {
+  if (report.counts.low < 12 || report.counts.strong < 16 || report.counts.event < 40) {
     fail(`too few evidenced deals (${JSON.stringify(report.counts)})`);
   }
   for (const category of EXPECTED_CATEGORIES) {
@@ -288,8 +334,8 @@ async function auditCatalogue() {
     if (!isSecure(deal.url) || !isSecure(deal.sourceUrl)) {
       fail(`${deal.id} has a non-secure link`);
     }
-    if (deal.url.startsWith('https://link.amazon/')) {
-      fail(`${deal.id} still uses a broken short link`);
+    if (/^https:\/\/(link\.amazon|amzn\.to)\//.test(deal.url)) {
+      fail(`${deal.id} still uses a short merchant link`);
     }
     if (!Number.isFinite(deal.sale) || !Number.isFinite(deal.was) || deal.sale <= 0 || deal.sale >= deal.was) {
       fail(`${deal.id} prices do not add up`);
@@ -385,7 +431,7 @@ function auditApp() {
       fail(`app/index.html lost #${id}`);
     }
   }
-  if (!markup.includes('179 checked offers')) {
+  if (!markup.includes(`${DEAL_TOTAL} checked offers`)) {
     fail('app/index.html lost the checked-offer count');
   }
   const appSource = readText(join(APP, 'app.js'));
