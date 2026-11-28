@@ -38,6 +38,7 @@ const REQUIRED_APP_FILES = [
   'curated-deals.js',
   'fresh-deals.js',
   'new-deals.js',
+  'later-deals.js',
   'catalogue.js',
   'favicon.svg'
 ];
@@ -51,7 +52,7 @@ const FIRST_LOAD_FILES = [
   'score.js',
   'views.js'
 ];
-const LATER_LOAD_FILES = ['data.js', 'extra-deals.js', 'curated-deals.js', 'fresh-deals.js', 'new-deals.js', 'catalogue.js'];
+const LATER_LOAD_FILES = ['data.js', 'extra-deals.js', 'curated-deals.js', 'fresh-deals.js', 'new-deals.js', 'later-deals.js', 'catalogue.js'];
 const REQUIRED_DEAL_IDS = [
   'airpods-pro-3-walmart',
   'airpods-pro-3-amazon',
@@ -135,7 +136,19 @@ const REQUIRED_DEAL_IDS = [
   'govee-lamp-pro-jbl-amazon',
   'control-resonant-playstation',
   'donkey-kong-bananza-amazon',
-  'birdbuddy-pro-solar-amazon'
+  'birdbuddy-pro-solar-amazon',
+  'ipad-pro-11-256-amazon',
+  'ipad-air-11-256-amazon',
+  'pixel-watch-5-41-amazon',
+  'pixel-11-pro-xl-amazon',
+  'galaxy-tab-s11-amazon',
+  'galaxy-tab-s10-lite-amazon',
+  'logitech-solar-k980-amazon',
+  'logitech-mx-mechanical-amazon',
+  'anker-prime-qi2-foldable-amazon',
+  'belkin-qi2-2in1-amazon',
+  'ugreen-qi2-magnetic-stand-amazon',
+  'anker-maggo-2-pro-10k-amazon'
 ];
 const EXPECTED_VERDICTS = {
   'beats-studio-pro-walmart': 'event',
@@ -153,13 +166,16 @@ const EXPECTED_VERDICTS = {
   'cmf-buds-2a-amazon': 'event',
   'disney-hulu-bundle-hulu': 'event',
   'sonos-beam-2-amazon': 'event',
-  'elegoo-centauri-2-elegoo': 'event'
+  'elegoo-centauri-2-elegoo': 'event',
+  'pixel-watch-5-41-amazon': 'strong',
+  'anker-prime-qi2-foldable-amazon': 'strong'
 };
 const EXPECTED_CATEGORIES = [
   '3D printing',
   'Board games',
   'Chargers',
   'Cleaning',
+  'Computer accessories',
   'Gaming',
   'Home',
   'Home audio',
@@ -169,6 +185,7 @@ const EXPECTED_CATEGORIES = [
   'Phone accessories',
   'Phones',
   'Streaming',
+  'Tablets',
   'Tools',
   'TVs',
   'Video games',
@@ -229,12 +246,12 @@ async function auditCatalogue() {
   if (!saleWindow.includes('Cyber Monday')) {
     fail('sale window lost Cyber Monday');
   }
-  if (!verificationNote.includes('167 prices') || !verificationNote.includes('28 November 2026') || !verificationNote.includes('11:34 UTC')) {
+  if (!verificationNote.includes('179 prices') || !verificationNote.includes('28 November 2026') || !verificationNote.includes('13:15 UTC')) {
     fail('verification note lost its read date');
   }
 
   const checkedAt = moment(checkedOn, 'checkedOn');
-  if (checkedAt !== Date.parse('2026-11-28T11:34:00Z')) {
+  if (checkedAt !== Date.parse('2026-11-28T13:15:00Z')) {
     fail('catalogue check stamp drifted from the published proof');
   }
   const report = assertClean(deals);
@@ -368,7 +385,7 @@ function auditApp() {
       fail(`app/index.html lost #${id}`);
     }
   }
-  if (!markup.includes('167 checked offers')) {
+  if (!markup.includes('179 checked offers')) {
     fail('app/index.html lost the checked-offer count');
   }
   const appSource = readText(join(APP, 'app.js'));

@@ -4,7 +4,7 @@ export const WINDOW_END = '2026-11-28';
 export const CHECK_FLOOR = '2026-11-16T00:00:00Z';
 export const CHECK_CEILING = '2026-11-28T23:59:59Z';
 export const DEAL_MIN = 150;
-export const DEAL_MAX = 167;
+export const DEAL_MAX = 179;
 export const REQUIRED_MARKUP_IDS = Object.freeze([
   'fatal',
   'search',

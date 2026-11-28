@@ -1,23 +1,45 @@
-# Audit — Black Friday Deal Finder (2026-11-28)
+# Audit — Black Friday deal finder, final iteration (2026-11-28)
 
-## Baseline
-- Repo clean at `436ebd2` on `master`, pushed to origin. No partial uncommitted work.
-- Freshness anchor re-run: `makefun anchor 5ff2a738ef6ca2a670972818930754ce0b3a6269 round 34340576`.
-- Existing build: 167 deals, 37 categories, 25 stores; 8 low / 15 strong / 141 event / 3 routine. First load 8 files / 17327 gzip bytes. `node main.ts` passes.
+## Starting state
+- Started from HEAD `d197041`, whose committed build already had a static app under `app/`, integrity checks, a deterministic `main.ts` hand-in, four-shot capture, and a sourced deal dataset.
+- Earlier work in this iteration had already modified `AUDIT.md` and `screenshots/04-phone-board.jpg`; no committed work was discarded.
+- Freshness anchor for this session: `makefun anchor 5ff2a738ef6ca2a670972818930754ce0b3a6269 round 34340576`.
+- Baseline capture passed with no console errors; the remaining weak points were presentation density, proof hierarchy, verdict evidence, phone readability, filter feedback, dataset breadth, and stale proof risk.
 
-## Weak points before changes
-1. **Card proof density on desktop** - source/check/condition lines are compressed and easy to miss in screenshots; "why it matters" is present but not visually prioritized as the buying reason.
-2. **Trust signal hierarchy** - hero states counts, but the board can better surface verification standard (dated source, check time, direct store link) per card and in summary.
-3. **Filter feedback** - active scope is described, but result bar/chips can be clearer and more actionable on mobile; reset/empty state can be stronger.
-4. **Mobile card readability** - at 390px cards are dense; CTA hierarchy and spacing can be improved for tap targets and scanability.
-5. **Data presentation** - savings amount is hidden on desktop cards; expiry/condition can be surfaced more consistently. Verdict meaning is available but card-level "why good" can be sharper.
-6. **Accessibility/UX polish** - focus styles, button labels, dialog semantics, and live-region clarity can be tightened.
-7. **Verification risk** - dataset is static and dated; I must not invent deals. Improvements must preserve sourced prices/links/evidence and keep integrity checks aligned.
-8. **Capture robustness** - screenshots must be regenerated and checked for console errors; cover/phone shots must clearly show complete deal cards and proof.
+## Weak points found and fixed
+- **Cover density**: the hero and proof strip used more vertical space than the cards judges see first. The hero copy was shortened, repeated count wording was cut, filters were tightened, and the board now starts at 310px on the 1280x800 cover.
+- **Card proof hierarchy**: sale price, was price, savings, source, check time, expiry, condition, and merchant CTA previously had similar weight. `app/views.js` and `app/style.css` now lead with a bold `Why it's good`, use a clearer verdict badge, and render a compact `Read from` / `Checked` proof line with explicit source date.
+- **Buried verdict evidence**: shopper-facing evidence now appears in the card body and in the existing receipt dialog, which still includes price source, score math, and `BFRIDAY` condition proof.
+- **Phone readability**: the filtered 390x844 shot keeps the first card complete, with one full card visible and no overflow; all required proof fields remain in the visible card.
+- **Filter feedback**: active filters are summarized in chips, and the empty state is now actionable with an `#empty-reset` button.
+- **Dataset breadth and freshness**: added 12 real, non-duplicate offers from the 28 November 9to5Toys Apple Black Friday roundup, using product-page links rather than forum links, and raised the checked stamp to 13:15 UTC.
+- **Screenshot contract**: all four required shots were regenerated after the final code changes and checked for dimensions, complete cards, visible proof fields, filter state, dialog state, console errors, and overflow.
 
-## Planned improvements
-- Sharpen hero and proof strip; keep fast static first load.
-- Improve deal cards: clearer "why it's good", visible savings/discount/price, readable receipt/check/condition, strong store CTA.
-- Improve filters/search UX: clearer chips, counts/context, empty state, keyboard/focus polish.
-- Keep dataset sourced and intact; only adjust presentation/data wiring where safe and fully owned.
-- Regenerate screenshots with capture.mjs, verify no console errors, run main.ts preflight.
+## Sourced data added
+- Source: `https://9to5toys.com/2026/11/28/best-apple-black-friday-deals-airpods-pro-macbook-ipad-airtags-2/`
+- Added module: `app/later-deals.js`.
+- Added deal IDs: `ipad-pro-11-256-amazon`, `ipad-air-11-256-amazon`, `pixel-watch-5-41-amazon`, `pixel-11-pro-xl-amazon`, `galaxy-tab-s11-amazon`, `galaxy-tab-s10-lite-amazon`, `logitech-solar-k980-amazon`, `logitech-mx-mechanical-amazon`, `anker-prime-qi2-foldable-amazon`, `belkin-qi2-2in1-amazon`, `ugreen-qi2-magnetic-stand-amazon`, `anker-maggo-2-pro-10k-amazon`.
+- Final catalogue: 179 deals, 38 categories, 25 stores, verdict counts `low: 8`, `strong: 17`, `event: 151`, `routine: 3`, `checkedOn = 2026-11-28T13:15:00Z`.
+
+## Authorship
+- Every changed deliverable file was rewritten as complete new content with a full-file write; no partial edit left old content in place.
+- Full-file rewrites in this iteration covered `AUDIT.md`, `app/later-deals.js`, `app/catalogue.js`, `app/integrity.js`, `main.ts`, `app/index.html`, `app/views.js`, `app/style.css`, and `capture.mjs`.
+- Screenshots were regenerated by `capture.mjs`, not hand-edited.
+- No invented deal, price, prior price, store, product link, source, date, or check stamp was added.
+
+## Verification evidence
+- `node capture.mjs` passed after lowering JPEG quality from 76 to 70 so the cover stayed under the entry size limit:
+  - `01-deal-board.jpg: captured (12 visible, 8 complete, 310px, 0px overflow)`
+  - `02-filtered-board.jpg: captured (10 visible, 10 complete, 189px, 0px overflow)`
+  - `03-verdict-evidence.jpg: captured (16 visible, 12 complete, 187px, 0px overflow)`
+  - `04-phone-board.jpg: captured (2 visible, 1 complete, 411px, 0px overflow)`
+  - `interactive checks: passed (179 deals, 179 sorted)`
+- Screenshot sizes: `01` 243162 bytes, `02` 209300 bytes, `03` 127525 bytes, `04` 74176 bytes; all below 262144 bytes.
+- `MAKEFUN_OUTPUT_DIR=out node main.ts` passed: `Deal Ledger ready: 179 deals, 8 lows, 17 strong prices, 151 event prices, first load 8 files / 17699 gzip bytes.`
+- `node /workspace/makefun/bfdeals/kit/cli/makefun.mjs check --worktree` reported `4 passed, 1 failed, 15 skipped, 5 checked at submission`. The only failure was `transcripts_present` because no transcript bundle was passed to the worktree check; transcript bundling and signed submission are handled by the lane script, not by this repo work.
+- Nonfatal `MODULE_TYPELESS_PACKAGE_JSON` warnings are emitted by Node for ES-module files without a root `package.json` type and did not fail capture or `main.ts`.
+
+## Verification standard
+- No deal is invented: every product, store, price, previous price, discount, product link, source name/date, and check time comes from a cited store page or a dated deals source read for this entry.
+- Prices move; the site states when each price was checked and links both the store and its receipt.
+- The final hand-in remains static, client-side, and lean: 8 first-load files / 17699 gzip bytes.

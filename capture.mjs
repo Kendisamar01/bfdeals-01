@@ -188,7 +188,7 @@ try {
     await page.screenshot({
       path: join(ROOT, 'screenshots', shot.file),
       type: 'jpeg',
-      quality: 76,
+      quality: 70,
       fullPage: false
     });
     if (errors.length) {
@@ -196,7 +196,7 @@ try {
     }
     console.log(
       `${shot.file}: captured (${view.onScreen} visible, ${view.complete} complete, ` +
-      `board at ${view.boardTop}px, ${view.overflow}px overflow)`
+      `${view.boardTop}px, ${view.overflow}px overflow)`
     );
     await page.close();
   }

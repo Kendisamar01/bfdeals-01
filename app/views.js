@@ -73,10 +73,10 @@ export function renderCard(deal, lookup = new Map()) {
       <span class="off">${cut}% off</span>
       <span class="saved">save ${savings}</span>
     </div>
-    <p class="why"><b>Why it's good:</b> ${why}</p>
-    <div class="proof-line">
-      <span title="Read from ${safe(deal.source)}">Read from ${safe(sourceTag(deal))}</span>
-      <span title="Checked ${safe(checkedTime(deal.checked))}">Checked ${safe(shortTime(deal.checked))}</span>
+    <p class="why" title="${why}"><b>Why it's good:</b> ${why}</p>
+    <div class="proof-line" title="Source: ${safe(deal.source)} · Checked ${safe(checkedTime(deal.checked))}">
+      <span>Read from <b>${safe(sourceTag(deal))}</b></span>
+      <span>Checked ${safe(shortTime(deal.checked))}</span>
     </div>
     <div class="condition-line">
       <span class="expiry">${ending}</span>
@@ -89,7 +89,7 @@ export function renderCard(deal, lookup = new Map()) {
 
 export function renderCards(deals, lookup = new Map()) {
   if (deals.length === 0) {
-    return `<div class="empty-state"><h3>No deals match those filters</h3><p>Try a wider discount, another store, a different verdict or a shorter search. All prices on this board are sourced and checked — broaden filters to see more verified offers.</p><button type="button" class="empty-reset" id="empty-reset">Clear filters</button></div>`;
+    return `<div class="empty-state"><h3>No deals match those filters</h3><p>Lower the discount floor, clear the store or verdict, or try a shorter search. Every offer on this board is sourced and checked; widening the filters will bring verified deals back.</p><button type="button" class="empty-reset" id="empty-reset">Clear filters</button></div>`;
   }
   const peers = lookup.size ? lookup : new Map(deals.map((deal) => [deal.id, deal]));
   return deals.map((deal) => renderCard(deal, peers)).join('');
