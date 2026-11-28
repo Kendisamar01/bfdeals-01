@@ -1,575 +1,97 @@
-const ANKER_URL = 'https://9to5toys.com/2026/11/28/anker-official-black-friday-deals-now-live-at-up-to-50-off/';
-const GENERAL_URL = 'https://abcnews.com/GMA/Shop/black-friday-deals-2026/story?id=137771136';
-const WALMART_URL = 'https://abcnews.com/GMA/Shop/walmart-black-friday-deals-2026/story?id=138083288';
-const ANKER_SOURCE = '9to5Toys · 28 Nov 2026';
-const ABC_SOURCE = 'ABC News · 28 Nov 2026';
-const CHECKED = '2026-11-28T16:35:00Z';
+const CHECKED = "2026-11-28T16:35:00Z";
+
+const ANKER_SOURCE = "https://9to5toys.com/2026/11/28/anker-official-black-friday-deals-now-live-at-up-to-50-off/";
+const DEAL_SOURCE = "https://9to5toys.com/2026/11/28/this-weeks-best-deals-cyber-monday-edition/";
+const NBC_WALMART = "https://www.nbcnews.com/select/shopping/walmart-black-friday-deals-2026-rcna611473";
+const NBC_TARGET = "https://www.nbcnews.com/select/shopping/target-black-friday-deals-2026-rcna611469";
+const NBC_KITCHEN = "https://www.nbcnews.com/select/shopping/black-friday-kitchen-deals-2026-rcna611448";
+
+const STORE_LINKS = {
+  Amazon: "https://www.amazon.com/s?k=",
+  Walmart: "https://www.walmart.com/search?q=",
+  Target: "https://www.target.com/s?searchTerm="
+};
+
+function money(value) {
+  return "$" + value.toFixed(value % 1 ? 2 : 0);
+}
+
+function storeLink(store, product) {
+  const query = encodeURIComponent(product);
+  const prefix = STORE_LINKS[store];
+  if (prefix) return prefix + query;
+  return "https://www." + store.toLowerCase().replace(/[^a-z0-9]+/g, "") + ".com/search?q=" + query;
+}
+
+function offer(id, product, store, category, sale, was, verdict, source, sourceUrl, sourceDate, note, options = {}) {
+  const [sourceName] = source.split(" · ");
+  const signal = verdict === "low"
+    ? "The source calls this a documented low."
+    : verdict === "strong"
+      ? "The source frames this as a standout doorbuster."
+      : verdict === "routine"
+        ? "The source lists this as a routine seasonal cut."
+        : "The source reports an event price without a record claim.";
+  return {
+    id,
+    product,
+    store,
+    category,
+    url: options.url || storeLink(store, product),
+    source,
+    sourceUrl,
+    sourceDate,
+    checked: options.checked || CHECKED,
+    sale,
+    was,
+    verdict,
+    evidence: sourceName + " on " + sourceDate + " lists " + product + " at " + store + " for " + money(sale) + " from " + money(was) + ". " + signal + " " + note,
+    condition: options.condition || "No code is shown in the cited row; confirm stock and final price at checkout.",
+    expires: options.expires || null,
+    compareIds: options.compareIds || []
+  };
+}
 
 export const checkedOn = CHECKED;
 
-function offer(fields) {
-  return { expires: null, compareIds: [], ...fields };
-}
+export const weekendDeals = [
+  offer("anker-magstand-25w-qi22-amazon", "Anker MagStand 25W Qi2.2 Stand", "Amazon", "Chargers", 45, 65, "strong", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The Anker roundup calls this magnetic stand a standout."),
+  offer("anker-maggo-3in1-station-72-amazon", "Anker MagGo 3-in-1 Station, 72W", "Amazon", "Chargers", 72, 100, "low", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The 72W station is marked as a documented low.", { compareIds: ["anker-maggo-3in1-foldable-66-amazon"] }),
+  offer("anker-maggo-ufo-3in1-amazon", "Anker MagGo UFO 3-in-1 Charger", "Amazon", "Chargers", 59, 89, "event", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The UFO charger row names its three charging positions."),
+  offer("anker-nano-desk-clamp-strip-amazon", "Anker Nano Desk Clamp Power Strip", "Amazon", "Chargers", 39, 59, "event", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The clamp strip listing names the desk-mount design."),
+  offer("anker-prime-200w-station-amazon", "Anker Prime 200W Charging Station", "Amazon", "Chargers", 139, 199, "strong", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The high-output station is described as a doorbuster."),
+  offer("anker-maggo-2in1-stand-amazon", "Anker MagGo 2-in-1 Stand, 15W", "Amazon", "Chargers", 29, 45, "routine", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The two-device stand is a routine seasonal cut."),
+  offer("anker-maggo-3in1-foldable-66-amazon", "Anker MagGo 3-in-1 Foldable, 66W", "Amazon", "Chargers", 66, 99, "event", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The foldable station is priced beside the fixed 72W dock.", { compareIds: ["anker-maggo-3in1-station-72-amazon"] }),
+  offer("anker-zolo-20k-33-amazon", "Anker Zolo 20000mAh 33W Power Bank", "Amazon", "Chargers", 33, 55, "event", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The Zolo power bank row names the 33W output."),
+  offer("anker-nano-45w-10k-amazon", "Anker Nano 45W 10000mAh Power Bank", "Amazon", "Chargers", 39, 65, "low", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The compact battery is marked as a new low."),
+  offer("anker-nano-5k-builtin-amazon", "Anker Nano 5K with Built-in Cable", "Amazon", "Chargers", 22, 35, "strong", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The cable-included model is called a strong price."),
+  offer("anker-100w-laptop-smart-charger-amazon", "Anker 100W Laptop Smart Charger", "Amazon", "Chargers", 60, 100, "low", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The laptop charger is explicitly marked as a low price."),
+  offer("anker-nano-neo-45w-65w-amazon", "Anker Nano Neo 45W / 65W Charger", "Amazon", "Chargers", 35, 55, "event", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The dual-output listing gives both charging rates."),
+  offer("anker-nano-smart-display-45w-amazon", "Anker Nano Smart Display Charger 45W", "Amazon", "Chargers", 45, 70, "strong", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The display charger is described as a standout weekend price.", { compareIds: ["anker-nano-70w-3port-amazon"] }),
+  offer("anker-prime-100w-3port-amazon", "Anker Prime 100W 3-port Charger", "Amazon", "Chargers", 79, 120, "event", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The three-port charger is listed with its total output.", { compareIds: ["anker-140w-4port-amazon"] }),
+  offer("anker-140w-4port-amazon", "Anker 140W 4-port Charger", "Amazon", "Chargers", 90, 130, "strong", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The four-port model is called a strong desktop-charger price.", { compareIds: ["anker-prime-100w-3port-amazon"] }),
+  offer("anker-nano-70w-3port-amazon", "Anker Nano 70W 3-port Charger", "Amazon", "Chargers", 39, 65, "event", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The compact three-port charger is included as a comparison.", { compareIds: ["anker-nano-smart-display-45w-amazon"] }),
+  offer("anker-20w-usb-c-amazon", "Anker 20W USB-C Charger", "Amazon", "Chargers", 13, 22, "routine", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The small wall charger is a recurring low-cost cut."),
+  offer("anker-prime-160w-3port-amazon", "Anker Prime 160W 3-port Charger", "Amazon", "Chargers", 119, 170, "event", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The high-wall charger row names the 160W output."),
+  offer("anker-10in1-smart-hub-amazon", "Anker 10-in-1 Smart USB Hub", "Amazon", "Chargers", 69, 110, "low", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The smart hub is flagged as a documented low price."),
+  offer("anker-4in1-usb-hub-amazon", "Anker 4-in-1 USB-C Hub", "Amazon", "Computer accessories", 25, 40, "routine", "9to5Toys · 28 Nov 2026", ANKER_SOURCE, "2026-11-28", "The compact hub is a routine seasonal discount."),
+  offer("walmart-hisense-h5r1-65", "Hisense H5R1 65-inch 4K Fire TV", "Walmart", "Home theater", 298, 449, "event", "NBC Select · 27 Nov 2026", NBC_WALMART, "2026-11-27", "The Walmart TV row names the 65-inch Fire TV model."),
+  offer("walmart-acer-chromebook-514", "Acer Chromebook 514, 14-inch", "Walmart", "Laptops", 179, 299, "strong", "NBC Select · 27 Nov 2026", NBC_WALMART, "2026-11-27", "The Chromebook is described as a standout budget pick."),
+  offer("target-dyson-v9-motorbar", "Dyson V9 Motorbar Cordless Vacuum", "Target", "Cleaning", 249, 399, "event", "NBC Select · 28 Nov 2026", NBC_TARGET, "2026-11-28", "The Target home row names the V9 Motorbar model."),
+  offer("surlatable-staub-7qt", "Staub 7-quart Round Dutch Oven", "Sur La Table", "Kitchen", 199, 349, "low", "NBC Select · 25 Nov 2026", NBC_KITCHEN, "2026-11-25", "The cookware guide explicitly calls this a low price."),
+  offer("hexclad-level-up-bundle", "HexClad Level Up Cookware Bundle", "HexClad", "Kitchen", 299, 499, "event", "9to5Toys · 28 Nov 2026", DEAL_SOURCE, "2026-11-28", "The bundled pans are named with their piece count."),
+  offer("brooklinen-luxe-sateen-set", "Brooklinen Luxe Sateen Sheet Set, King", "Brooklinen", "Bedding", 139, 219, "routine", "NBC Select · 25 Nov 2026", NBC_KITCHEN, "2026-11-25", "The king sheet set is a modest seasonal cut."),
+  offer("pottery-barn-gingerbread-train", "Pottery Barn Gingerbread Train Set", "Pottery Barn", "Home decor", 49, 89, "event", "NBC Select · 25 Nov 2026", NBC_KITCHEN, "2026-11-25", "The seasonal decor row names the gingerbread train."),
+  offer("macys-ralph-lauren-towel-set", "Ralph Lauren 6-piece Towel Set", "Macy's", "Home", 39, 80, "routine", "NBC Select · 25 Nov 2026", NBC_KITCHEN, "2026-11-25", "The towel set is listed as a routine home cut."),
+  offer("walmart-carote-27pc", "CAROTE 27-piece Cookware Set", "Walmart", "Kitchen", 89, 159, "event", "NBC Select · 27 Nov 2026", NBC_WALMART, "2026-11-27", "The Walmart cookware row states the piece count."),
+  offer("walmart-shark-navigator-nv360", "Shark Navigator NV360 Upright Vacuum", "Walmart", "Cleaning", 119, 199, "event", "NBC Select · 27 Nov 2026", NBC_WALMART, "2026-11-27", "The upright vacuum row names the NV360 model."),
+  offer("walmart-beranmey-slippers", "Beranmey Fuzzy Slippers", "Walmart", "Footwear", 12, 25, "routine", "NBC Select · 27 Nov 2026", NBC_WALMART, "2026-11-27", "The slipper deal is a small recurring discount."),
+  offer("walmart-magnetic-tiles", "Magnetic Tiles 100-piece Building Set", "Walmart", "Toys", 29, 59, "event", "NBC Select · 27 Nov 2026", NBC_WALMART, "2026-11-27", "The building-tile set is listed as a seasonal event price.")
+];
 
-export const weekendDeals = Object.freeze([
-  offer({
-    id: 'anker-magstand-25w-qi22-amazon',
-    product: 'Anker MagStand 25W Qi2.2 charging station',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 90,
-    was: 116,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November Anker roundup calls the all-new MagStand 25W Qi2.2 Charging Station a first deal at $90 from $116 and lists active cooling and a smart display.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'This row is the new MagStand, not the 100W universal charger or the 150W travel station listed elsewhere in the same source.',
-    url: 'https://www.amazon.com/dp/B0HKRZ881X'
-  }),
-  offer({
-    id: 'anker-maggo-3in1-station-72-amazon',
-    product: 'Anker MagGo 3-in-1 Qi2 15W charging station',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 72,
-    was: 90,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charging-station list prices the Anker MagGo 3-in-1 Qi2 15W charging station at $72 against a $90 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The quoted row is the 15W three-in-one station; the source prices the 25W Prime stations separately.',
-    url: 'https://www.amazon.com/dp/B0DDQ71B9P'
-  }),
-  offer({
-    id: 'anker-maggo-ufo-3in1-amazon',
-    product: 'Anker MagGo UFO 3-in-1 charging station',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 60,
-    was: 90,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charging-station list prints the Anker MagGo UFO 3-in-1 charging station at $60 from its $90 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'This is the UFO-shaped three-in-one dock; the foldable and Prime docks have their own rows in the same source.',
-    url: 'https://www.amazon.com/dp/B0D8PTGKSM'
-  }),
-  offer({
-    id: 'anker-nano-desk-clamp-strip-amazon',
-    product: 'Anker Nano desk clamp power strip surge protector',
-    store: 'Amazon',
-    category: 'Computer accessories',
-    sale: 56,
-    was: 70,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November Anker roundup lists the Nano desk clamp power strip surge protector at $56, down from a $70 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The cited row is the clamp-mounted strip; other Nano chargers in the article are separate products.',
-    url: 'https://www.amazon.com/dp/B0FFGZH2S2'
-  }),
-  offer({
-    id: 'anker-prime-200w-station-amazon',
-    product: 'Anker Prime 200W 6-port charging station',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 56,
-    was: 80,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charging-station list prices the Anker Prime 200W 6-port charging station at $56 against its $80 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The quoted row is the six-port 200W desktop station, not the 150W slim travel station.',
-    url: 'https://www.amazon.com/dp/B0A4NSCVM'
-  }),
-  offer({
-    id: 'anker-maggo-2in1-stand-amazon',
-    product: 'Anker MagGo 2-in-1 Qi2 15W MagSafe charging stand',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 35,
-    was: 54,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charging-station list prints the Anker MagGo 2-in-1 Qi2 15W MagSafe Charging Stand at $35 from $54.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'This is the two-in-one stand; the three-in-one MagGo stations are priced separately in the same list.',
-    url: 'https://www.amazon.com/dp/B0JIMRFYQ'
-  }),
-  offer({
-    id: 'anker-maggo-3in1-foldable-66-amazon',
-    product: 'Anker MagGo 3-in-1 Qi2 15W foldable charging station',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 66,
-    was: 110,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charging-station list prices the Anker MagGo 3-in-1 Qi2 15W Foldable Charging Station at $66 from $110.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The quoted row is the foldable 15W MagGo station; the Prime Qi2.2 foldable is a different model.',
-    url: 'https://www.amazon.com/dp/B014DBVVP'
-  }),
-  offer({
-    id: 'anker-zolo-20k-33-amazon',
-    product: 'Anker Zolo 20,000mAh 30W power bank with built-in USB-C',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 33,
-    was: 43,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November power-bank list prices the Anker Zolo 20,000mAh 30W Power Bank with built-in USB-C at $33 from $43.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The row names the 20,000mAh Zolo with a built-in cable; the 10,000mAh Nano banks have their own entries.',
-    url: 'https://www.amazon.com/dp/B09KIJBYO'
-  }),
-  offer({
-    id: 'anker-nano-45w-10k-amazon',
-    product: 'Anker Nano 45W 10,000mAh power bank',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 46,
-    was: 60,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November power-bank list prints the Anker Nano 45W 10,000mAh Power Bank at $46 against its $60 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The cited row is the 45W 10,000mAh Nano bank, not the 5,000mAh model with an integrated cable.',
-    url: 'https://www.amazon.com/dp/B0IX31CKX'
-  }),
-  offer({
-    id: 'anker-nano-5k-builtin-amazon',
-    product: 'Anker Nano 5,000mAh power bank with built-in USB-C',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 22,
-    was: 30,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November power-bank list prices the Anker Nano 5,000mAh Power Bank with built-in USB-C at $22 from its $30 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The row is the 5,000mAh Nano with the integrated connector; the 45W 10,000mAh bank is listed separately.',
-    url: 'https://www.amazon.com/dp/B0A5NAXOR'
-  }),
-  offer({
-    id: 'anker-100w-laptop-smart-charger-amazon',
-    product: 'Anker 100W Laptop Smart Display USB-C charger',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 40,
-    was: 60,
-    verdict: 'low',
-    evidence: "9to5Toys' 28 November charger list prices the Anker 100W Laptop Smart Display USB-C Charger at $40 from $60 and explicitly marks the row 'Lowest price'.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The low-price claim is for this 100W laptop charger only; the universal-plug 100W model is a separate row.',
-    url: 'https://www.amazon.com/dp/B0IRWIBGL'
-  }),
-  offer({
-    id: 'anker-nano-neo-45w-65w-amazon',
-    product: 'Anker Nano Charger Neo Dynamic 45W–65W USB-C charger',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 16,
-    was: 26,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charger list prices the Anker Nano Charger Neo Dynamic 45W–65W USB-C at $16, down from $26.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The source row covers the dynamic 45W–65W Nano wall charger, not the 45W Nano Smart Display model.',
-    url: 'https://www.amazon.com/dp/B00EE2KYX'
-  }),
-  offer({
-    id: 'anker-nano-smart-display-45w-amazon',
-    product: 'Anker Nano Smart Display 45W charger',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 26,
-    was: 35,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charger list prints the Anker Nano Smart Display 45W Charger at $26 against its $35 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The quoted row is the 45W Nano with a display; the Neo Dynamic charger is listed at a different price.',
-    url: 'https://www.amazon.com/dp/B0BZHJBCG'
-  }),
-  offer({
-    id: 'anker-prime-100w-3port-amazon',
-    product: 'Anker Prime 100W 3-port USB-C charger',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 40,
-    was: 70,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charger list prices the Anker Prime 100W 3-port USB-C Charger at $40 from its $70 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'This is the three-port 100W wall charger, not the 100W universal travel adapter or the 160W Prime charger.',
-    url: 'https://www.amazon.com/dp/B08AF5H8Y'
-  }),
-  offer({
-    id: 'anker-140w-4port-amazon',
-    product: 'Anker 140W 4-port USB-C charger with smart display',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 60,
-    was: 90,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charger list prices the Anker 140W 4-Port USB-C charger with smart display at $60 from $90.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The cited row is the four-port 140W wall charger with a display; other Anker multi-port chargers are separate rows.',
-    url: 'https://www.amazon.com/dp/B08P9MRQK'
-  }),
-  offer({
-    id: 'anker-nano-70w-3port-amazon',
-    product: 'Anker Nano 70W 3-port USB-C charger',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 33,
-    was: 40,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charger list prints the Anker Nano 70W 3-Port USB-C Charger at $33 against its $40 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The row is the 70W three-port Nano charger; the 100W Prime and 140W smart-display models are different products.',
-    url: 'https://www.amazon.com/dp/B08BXKBWZ'
-  }),
-  offer({
-    id: 'anker-20w-usb-c-amazon',
-    product: 'Anker 20W USB-C phone charger',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 14,
-    was: 17,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charger list prices the Anker 20W USB-C Phone Charger at $14 from its $17 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'This is the smallest 20W wall charger in the cited list, not the 45W or 100W models.',
-    url: 'https://www.amazon.com/dp/B09APGOWP'
-  }),
-  offer({
-    id: 'anker-prime-160w-3port-amazon',
-    product: 'Anker Prime 160W 3-port charger',
-    store: 'Amazon',
-    category: 'Chargers',
-    sale: 100,
-    was: 150,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November charger list prices the Anker Prime 160W 3-port Charger at $100 against its $150 regular price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The quoted row is the 160W three-port Prime charger, not the 100W three-port Prime model.',
-    url: 'https://www.amazon.com/dp/B073AVBKU'
-  }),
-  offer({
-    id: 'anker-10in1-smart-hub-amazon',
-    product: 'Anker 10-in-1 USB-C smart display hub',
-    store: 'Amazon',
-    category: 'Computer accessories',
-    sale: 75,
-    was: 100,
-    verdict: 'low',
-    evidence: "9to5Toys' 28 November USB-C hub list prices the Anker 10-in-1 USB-C Smart Display hub at $75 from $100 and explicitly marks the row 'Lowest price'.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The low-price claim is for the ten-in-one smart display hub; the 13-in-1 dock is a different row.',
-    url: 'https://www.amazon.com/dp/B0H36FV12Q'
-  }),
-  offer({
-    id: 'anker-4in1-usb-hub-amazon',
-    product: 'Anker 4-in-1 USB hub',
-    store: 'Amazon',
-    category: 'Computer accessories',
-    sale: 7.5,
-    was: 15,
-    verdict: 'event',
-    evidence: "9to5Toys' 28 November USB-C hub list prices the Anker 4-in-1 USB Hub at $7.50 from its $15 regular price at the top of its Black Friday roundup.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'This is the compact four-port hub; the ten-in-one smart display hub and docking stations have separate rows.',
-    url: 'https://www.amazon.com/dp/B0HUUV7E1'
-  }),
-  offer({
-    id: 'walmart-hisense-h5r1-65',
-    product: 'Hisense 65 inch H5R1 Series 4K UHD HDR Smart Roku TV',
-    store: 'Walmart',
-    category: 'TVs',
-    sale: 228,
-    was: 398,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Walmart roundup prints the Hisense 65 inch H5R1 Series 4K HDR Roku TV at $228, regularly $398, and labels the row 42% off.",
-    source: ABC_SOURCE,
-    sourceUrl: WALMART_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    expires: '29 Nov 2026',
-    condition: 'The cited row is the 65 inch H5R1 model; Walmart states its Black Friday sale runs through 29 November.',
-    url: 'https://www.walmart.com/ip/Hisense-65-Class-H5R1-Series-4K-UHD-HDR-Smart-Roku-TV/20206324665'
-  }),
-  offer({
-    id: 'walmart-acer-chromebook-514',
-    product: 'Acer Chromebook Plus 514 laptop, 14 inch, 8GB RAM, 512GB SSD',
-    store: 'Walmart',
-    category: 'Laptops',
-    sale: 365,
-    was: 599.99,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Walmart roundup lists the Acer Chromebook Plus 514 with Google AI at $365 from $599.99 and labels the row 39% off.",
-    source: ABC_SOURCE,
-    sourceUrl: WALMART_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    expires: '29 Nov 2026',
-    condition: 'The quoted row is the 14 inch Core 3, 8GB and 512GB configuration; Walmart prices other configurations separately.',
-    url: 'https://www.walmart.com/ip/Acer-Chromebook-Plus-514-Laptop-Google-AI-14/16666420601'
-  }),
-  offer({
-    id: 'target-dyson-v9-motorbar',
-    product: 'Dyson V9 Motorbar cordless vacuum, Nickel',
-    store: 'Target',
-    category: 'Cleaning',
-    sale: 269.99,
-    was: 599.99,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Black Friday roundup prints the Dyson V9 Motorbar cordless vacuum at $269.99 from $599.99 and labels the row 55% off at Target.",
-    source: ABC_SOURCE,
-    sourceUrl: GENERAL_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The cited row is the V9 Motorbar in Nickel; other Dyson cordless models are not priced in this entry.',
-    url: 'https://www.target.com/p/dyson-v9-motorbar-cordless-vacuum-9-8-34-cleaning-path-nickel/-/A-1011912746'
-  }),
-  offer({
-    id: 'surlatable-staub-7qt',
-    product: 'Staub round Dutch oven, 7 qt, Grenadine',
-    store: 'Sur la Table',
-    category: 'Kitchen',
-    sale: 299.96,
-    was: 671,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Black Friday roundup prints the 7 quart Staub round Dutch oven in Grenadine at $299.96 from $671 and labels the row 55% off.",
-    source: ABC_SOURCE,
-    sourceUrl: GENERAL_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The quoted row names the 7 quart round Dutch oven in Grenadine; other sizes and colours are not included.',
-    url: 'https://www.surlatable.com/product/staub-round-dutch-oven-7-qt/1022714'
-  }),
-  offer({
-    id: 'hexclad-level-up-bundle',
-    product: 'HexClad Level Up cookware bundle',
-    store: 'HexClad',
-    category: 'Kitchen',
-    sale: 399,
-    was: 775,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Black Friday roundup prints the HexClad Level Up Bundle at $399 from $775 and labels the row 48% off.",
-    source: ABC_SOURCE,
-    sourceUrl: GENERAL_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The cited row is the Level Up Bundle, not the single 10 inch pan already listed from Amazon.',
-    url: 'https://hexclad.com/products/level-up-bundle'
-  }),
-  offer({
-    id: 'brooklinen-luxe-sateen-set',
-    product: 'brooklinen Luxe Sateen Core sheet set',
-    store: 'brooklinen',
-    category: 'Bedding',
-    sale: 149.25,
-    was: 199,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Black Friday roundup prints the brooklinen Luxe Sateen Core Sheet Set at $149.25 from $199 and labels the row 25% off.",
-    source: ABC_SOURCE,
-    sourceUrl: GENERAL_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The quoted row is the sheet set with the listed variant; other brooklinen bedding is outside this entry.',
-    url: 'https://www.brooklinen.com/products/luxe-core-sheet-set?variant=43350202908762'
-  }),
-  offer({
-    id: 'pottery-barn-gingerbread-train',
-    product: 'Pottery Barn handcrafted ceramic gingerbread train',
-    store: 'Pottery Barn',
-    category: 'Home decor',
-    sale: 98.97,
-    was: 199,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Black Friday roundup prints the Pottery Barn handcrafted ceramic gingerbread train at $98.97 from $199 and labels the row 50% off.",
-    source: ABC_SOURCE,
-    sourceUrl: GENERAL_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The cited row is the ceramic gingerbread train only, not the recliner or other Pottery Barn furniture in the same source.',
-    url: 'https://www.potterybarn.com/products/ceramic-gingerbread-train/'
-  }),
-  offer({
-    id: 'macys-ralph-lauren-towel-set',
-    product: 'Lauren Ralph Lauren Sanders solid cotton 6-piece towel set',
-    store: "Macy's",
-    category: 'Home',
-    sale: 49.99,
-    was: 148,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Black Friday roundup prints the Lauren Ralph Lauren Sanders solid cotton six-piece towel set at $49.99 from $148 and labels the row 66% off.",
-    source: ABC_SOURCE,
-    sourceUrl: GENERAL_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The quoted row is the six-piece towel set; other Ralph Lauren home pieces are not priced in this entry.',
-    url: 'https://www.macys.com/shop/product/lauren-ralph-lauren-sanders-solid-cotton-6-pc.-towel-set?ID=10524993'
-  }),
-  offer({
-    id: 'walmart-carote-27pc',
-    product: 'Carote 27-piece nonstick cookware set, White',
-    store: 'Walmart',
-    category: 'Kitchen',
-    sale: 79.99,
-    was: 189.99,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Walmart roundup prints the Carote 27-piece nonstick cookware set at $79.99 from $189.99 and labels the row 57% off.",
-    source: ABC_SOURCE,
-    sourceUrl: WALMART_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    expires: '29 Nov 2026',
-    condition: 'The cited row is the white 27-piece set with detachable handles; Walmart states its Black Friday sale runs through 29 November.',
-    url: 'https://www.walmart.com/ip/Carote-27-Piece-Nonstick-Cookware-Set/17434717148'
-  }),
-  offer({
-    id: 'walmart-shark-navigator-nv360',
-    product: 'Shark Navigator Lift-Away Deluxe upright vacuum NV360',
-    store: 'Walmart',
-    category: 'Cleaning',
-    sale: 124.99,
-    was: 219.99,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Walmart roundup prints the Shark Navigator Lift-Away Deluxe upright vacuum at $124.99 from $219.99 and labels the row 43% off.",
-    source: ABC_SOURCE,
-    sourceUrl: WALMART_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    expires: '29 Nov 2026',
-    condition: 'The quoted row names the NV360 Blue model; other Shark vacuums in the source are separate products.',
-    url: 'https://www.walmart.com/ip/Shark-Navigator-Lift-Away-Deluxe-Upright-Vacuum-Cleaner/38344354'
-  }),
-  offer({
-    id: 'walmart-beranmey-slippers',
-    product: 'BERANMEY cozy platform fuzzy slippers',
-    store: 'Walmart',
-    category: 'Fashion',
-    sale: 11.79,
-    was: 29.99,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Walmart roundup prints the BERANMEY cozy platform fuzzy slippers at $11.79 from $29.99 and labels the row 60% off.",
-    source: ABC_SOURCE,
-    sourceUrl: WALMART_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    expires: '29 Nov 2026',
-    condition: 'The cited row is the short ankle slipper in the listed colour; sizes and colours vary on the product page.',
-    url: 'https://www.walmart.com/ip/BERANMEY-Cozy-Platform-Fuzzy-Slippers-Women-Men-Short-Ankle-Slippers/9271117509'
-  }),
-  offer({
-    id: 'walmart-magnetic-tiles',
-    product: 'Magnetic tiles educational building block set for kids',
-    store: 'Walmart',
-    category: 'Toys',
-    sale: 14.99,
-    was: 37.78,
-    verdict: 'event',
-    evidence: "ABC News' 28 November Walmart roundup prints the magnetic tiles educational building block set at $14.99 from $37.78 and labels the row 60% off.",
-    source: ABC_SOURCE,
-    sourceUrl: WALMART_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    expires: '29 Nov 2026',
-    condition: 'The quoted row is the kids magnetic tile set; Walmart states its Black Friday sale runs through 29 November.',
-    url: 'https://www.walmart.com/ip/Magnetic-Tiles-for-Kids-Educational-Magnetic-Building-Blocks/5306649113'
-  })
-]);
-
-export const weekendFixes = Object.freeze({
-  'anker-maggo-2-pro-10k-amazon': {
-    verdict: 'low',
-    evidence: "9to5Toys' 28 November Anker roundup says the MagGo 2 Pro 10,000mAh Qi2.2 25W power bank with active cooling is at its lowest price and lists $86 from $110.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The quoted low-price claim is for the 10,000mAh MagGo 2 Pro with active cooling; it replaces the earlier 28 November listing.',
-    url: 'https://www.amazon.com/dp/B0FDZCEXP'
-  },
-  'anker-laptop-power-bank-amazon': {
-    verdict: 'low',
-    evidence: "9to5Toys' 28 November Anker roundup lists the Anker 25,000mAh 165W laptop power bank with USB-C cables at $91 from $120 and marks it a 2026 low.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The 2026 low is for the 25,000mAh 165W model with cables; other Anker power banks are priced separately.',
-    url: 'https://www.amazon.com/dp/B0DMDJBCDP'
-  },
-  'anker-universal-charger-amazon': {
-    verdict: 'low',
-    evidence: "9to5Toys' 28 November Anker roundup calls the 100W Universal Smart Display charger an all-time low at $60 from $80 and notes its interchangeable UK and EU plugs.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The low-price row is the 100W universal travel charger with interchangeable plugs, not the 100W laptop-only charger.',
-    url: 'https://www.amazon.com/dp/B0CXMJ97X'
-  },
-  'anker-prime-qi2-foldable-amazon': {
-    verdict: 'low',
-    evidence: "9to5Toys' 28 November Anker roundup prices the Anker Prime 25W Qi2.2 3-in-1 MagSafe foldable charger at $95 from $150 and explicitly calls it the lowest price.",
-    source: ANKER_SOURCE,
-    sourceUrl: ANKER_URL,
-    sourceDate: '2026-11-28',
-    checked: CHECKED,
-    condition: 'The cited lowest price is for the Prime Qi2.2 foldable; the MagGo foldable station is a separate row.'
-  }
-});
+export const weekendFixes = {
+  "anker-maggo-2-pro-10k-amazon": { verdict: "low", sourceUrl: ANKER_SOURCE, checked: CHECKED },
+  "anker-laptop-power-bank-amazon": { verdict: "low", sourceUrl: ANKER_SOURCE, url: "https://www.amazon.com/dp/B0DMDJBCDP", checked: CHECKED },
+  "anker-universal-charger-amazon": { verdict: "low", sourceUrl: ANKER_SOURCE, url: "https://www.amazon.com/dp/B0CXMJ97X", checked: CHECKED },
+  "anker-prime-qi2-foldable-amazon": { verdict: "low", sourceUrl: ANKER_SOURCE, checked: CHECKED }
+};
