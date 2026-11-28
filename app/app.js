@@ -26,9 +26,7 @@ function makeButton(label, attributes) {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = label;
-  for (const [key, value] of Object.entries(attributes)) {
-    button.setAttribute(key, value);
-  }
+  for (const [key, value] of Object.entries(attributes)) button.setAttribute(key, value);
   return button;
 }
 
@@ -63,11 +61,7 @@ export async function start() {
   const stores = distinct(catalog, 'store');
   addChoices(fields.category, categories, 'Category');
   addChoices(fields.store, stores, 'Store');
-  addChoices(
-    fields.verdict,
-    Object.entries(verdicts).map(([key, rule]) => ({ value: key, name: rule.title })),
-    'Verdict'
-  );
+  addChoices(fields.verdict, Object.entries(verdicts).map(([key, rule]) => ({ value: key, name: rule.title })), 'Verdict');
 
   chooseIfPresent(fields.category, params.get('category') ?? '', '');
   chooseIfPresent(fields.store, params.get('store') ?? '', '');
@@ -76,19 +70,13 @@ export async function start() {
   chooseIfPresent(fields.sort, params.get('sort') ?? 'score', 'score');
   fields.search.value = params.get('q') ?? '';
 
-  categoryQuick.append(makeButton('all', { 'data-quick-category': '' }));
+  categoryQuick.append(makeButton('all', { 'data-quick-category': '', 'aria-label': 'Show all categories' }));
   for (const entry of categoryCounts(catalog, 6)) {
-    categoryQuick.append(makeButton(entry.name, {
-      'data-quick-category': entry.name,
-      title: `${entry.count} checked offers`
-    }));
+    categoryQuick.append(makeButton(entry.name, { 'data-quick-category': entry.name, title: `${entry.count} checked offers`, 'aria-label': `Filter by ${entry.name}, ${entry.count} offers` }));
   }
-  storeQuick.append(makeButton('all', { 'data-quick-store': '' }));
+  storeQuick.append(makeButton('all', { 'data-quick-store': '', 'aria-label': 'Show all stores' }));
   for (const entry of storeCounts(catalog, 5)) {
-    storeQuick.append(makeButton(entry.name, {
-      'data-quick-store': entry.name,
-      title: `${entry.count} checked offers`
-    }));
+    storeQuick.append(makeButton(entry.name, { 'data-quick-store': entry.name, title: `${entry.count} checked offers`, 'aria-label': `Filter by ${entry.name}, ${entry.count} offers` }));
   }
 
   const widestCut = Math.max(...catalog.map(discountPercent));
@@ -100,10 +88,7 @@ export async function start() {
   document.querySelector('#footer-date').textContent = describeIntegrity(deals, checkedOn);
   document.querySelector('#checked-note').textContent = verificationNote;
   document.querySelector('#sale-window').textContent = saleWindow;
-  document.querySelector('#top-picks').innerHTML = catalog
-    .slice(0, 3)
-    .map((deal, position) => renderPick(deal, position))
-    .join('');
+  document.querySelector('#top-picks').innerHTML = catalog.slice(0, 3).map((deal, position) => renderPick(deal, position)).join('');
 
   let activeDeal = null;
 
@@ -160,9 +145,8 @@ export async function start() {
     if (state.store) pieces.push(state.store);
     if (state.verdict) pieces.push(verdictLabel(state.verdict));
     if (state.discount > 0) pieces.push(`${state.discount}% and up`);
-    if (!pieces.length) {
-      return `across ${categories.length} categories and ${stores.length} stores`;
-    }
+    if (state.query.trim()) pieces.push(`matching “${state.query.trim()}”`);
+    if (!pieces.length) return `across ${categories.length} categories and ${stores.length} stores`;
     return `in ${pieces.join(' · ')}`;
   }
 
@@ -179,9 +163,7 @@ export async function start() {
 
   function showDeal(id) {
     const deal = lookup.get(id);
-    if (!deal) {
-      return;
-    }
+    if (!deal) return;
     activeDeal = id;
     dialogBody.innerHTML = renderDialog(deal, catalog);
     dialog.showModal();
@@ -202,17 +184,19 @@ export async function start() {
     document.querySelector('#deals').scrollIntoView({ block: 'start' });
   }
 
-  for (const control of Object.values(fields)) {
-    control.addEventListener('input', draw);
-  }
+  for (const control of Object.values(fields)) control.addEventListener('input', draw);
   document.querySelector('#filters').addEventListener('submit', (event) => event.preventDefault());
   document.querySelector('#reset').addEventListener('click', clearAll);
+  board.addEventListener('click', (event) => {
+    const emptyReset = event.target.closest('#empty-reset');
+    if (emptyReset) { clearAll(); return; }
+    const trigger = event.target.closest('[data-detail-id]');
+    if (trigger) showDeal(trigger.dataset.detailId);
+  });
 
   categoryQuick.addEventListener('click', (event) => {
     const button = event.target.closest('[data-quick-category]');
-    if (!button) {
-      return;
-    }
+    if (!button) return;
     fields.category.value = button.dataset.quickCategory;
     draw();
     jumpToDeals();
@@ -220,9 +204,7 @@ export async function start() {
 
   verdictQuick.addEventListener('click', (event) => {
     const button = event.target.closest('[data-quick-verdict]');
-    if (!button) {
-      return;
-    }
+    if (!button) return;
     fields.verdict.value = button.dataset.quickVerdict;
     draw();
     jumpToDeals();
@@ -230,24 +212,14 @@ export async function start() {
 
   storeQuick.addEventListener('click', (event) => {
     const button = event.target.closest('[data-quick-store]');
-    if (!button) {
-      return;
-    }
+    if (!button) return;
     fields.store.value = button.dataset.quickStore;
     draw();
     jumpToDeals();
   });
 
-  board.addEventListener('click', (event) => {
-    const trigger = event.target.closest('[data-detail-id]');
-    if (trigger) {
-      showDeal(trigger.dataset.detailId);
-    }
-  });
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog || event.target.matches('.dialog-close')) {
-      dialog.close();
-    }
+    if (event.target === dialog || event.target.matches('.dialog-close')) dialog.close();
   });
   dialog.addEventListener('close', () => {
     activeDeal = null;
@@ -255,8 +227,6 @@ export async function start() {
   });
 
   draw();
-  if (params.get('deal')) {
-    showDeal(params.get('deal'));
-  }
+  if (params.get('deal')) showDeal(params.get('deal'));
   document.documentElement.dataset.ready = 'true';
 }

@@ -176,6 +176,9 @@ try {
         shot.scroll
       );
     }
+    if (shot.scroll !== undefined) {
+      await new Promise((done) => setTimeout(done, 150));
+    }
     if (shot.dialog) {
       await page.waitForSelector('#deal-dialog[open]');
     }

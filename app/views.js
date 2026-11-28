@@ -2,22 +2,14 @@ import { discountPercent, savedDollars, scoreExplanation, verdictInfo } from './
 
 const CURRENCY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const ESCAPES = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-};
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 function safe(value) {
   return String(value).replace(/[&<>"']/g, (char) => ESCAPES[char]);
 }
 
 export function money(amount) {
-  if (Number.isInteger(amount)) {
-    return `$${amount}`;
-  }
+  if (Number.isInteger(amount)) return `$${amount}`;
   return CURRENCY.format(amount);
 }
 
@@ -26,10 +18,7 @@ function utcStamp(iso, includeYear) {
   const pad = (part) => String(part).padStart(2, '0');
   const day = `${pad(date.getUTCDate())} ${MONTHS[date.getUTCMonth()]}`;
   const hour = `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
-  if (includeYear) {
-    return `${day} ${date.getUTCFullYear()}, ${hour}`;
-  }
-  return `${day}, ${hour}`;
+  return includeYear ? `${day} ${date.getUTCFullYear()}, ${hour}` : `${day}, ${hour}`;
 }
 
 export function checkedTime(iso) {
@@ -49,12 +38,10 @@ function sourceTag(deal) {
 }
 
 function peerLinks(deal, lookup) {
-  const peers = (deal.compareIds ?? []).map((id) => lookup.get(id)).filter(Boolean);
-  return peers
-    .map((peer) => {
-      const label = `compare ${peer.store} ${money(peer.sale)} ↗`;
-      return `<a class="compare-flag" href="${safe(peer.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-    })
+  return (deal.compareIds ?? [])
+    .map((id) => lookup.get(id))
+    .filter(Boolean)
+    .map((peer) => `<a class="compare-flag" href="${safe(peer.url)}" target="_blank" rel="noopener noreferrer">compare ${safe(peer.store)} ${money(peer.sale)} ↗</a>`)
     .join('');
 }
 
@@ -62,7 +49,7 @@ function cardFooter(deal) {
   return `<div class="card-foot">
       <a class="store-link" href="${safe(deal.url)}" target="_blank" rel="noopener noreferrer">Check at ${safe(deal.store)} ↗</a>
       <a class="source-link" href="${safe(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer">Receipt ↗</a>
-      <button type="button" data-detail-id="${safe(deal.id)}">Details</button>
+      <button type="button" data-detail-id="${safe(deal.id)}" aria-label="Open details for ${safe(deal.product)}">Details</button>
     </div>`;
 }
 
@@ -71,11 +58,12 @@ export function renderCard(deal, lookup = new Map()) {
   const cut = discountPercent(deal);
   const savings = money(savedDollars(deal));
   const ending = deal.expires ? `Ends ${safe(deal.expires)}` : 'No end date published';
+  const why = safe(deal.evidence);
   return `<article class="deal-card" data-verdict="${safe(deal.verdict)}" data-id="${safe(deal.id)}" data-discount="${cut}" data-store="${safe(deal.store)}">
     <div class="card-head">
       <span class="merchant">${safe(deal.store)}</span>
       <span class="category-tag">${safe(deal.category)}</span>
-      <span class="verdict-tag">${safe(verdict.badge)}</span>
+      <span class="verdict-tag" title="${safe(verdict.detail)}">${safe(verdict.badge)}</span>
       <span class="score" title="${safe(scoreExplanation(deal))}"><b>${safe(deal.score)}</b><small>score</small></span>
     </div>
     <h3 class="product">${safe(deal.product)}</h3>
@@ -85,15 +73,15 @@ export function renderCard(deal, lookup = new Map()) {
       <span class="off">${cut}% off</span>
       <span class="saved">save ${savings}</span>
     </div>
-    <p class="why"><b>${safe(verdict.title)} — why it matters:</b> ${safe(deal.evidence)}</p>
+    <p class="why"><b>Why it's good:</b> ${why}</p>
     <div class="proof-line">
-      <span>Read from ${safe(sourceTag(deal))}</span>
-      <span>Checked ${safe(shortTime(deal.checked))}</span>
+      <span title="Read from ${safe(deal.source)}">Read from ${safe(sourceTag(deal))}</span>
+      <span title="Checked ${safe(checkedTime(deal.checked))}">Checked ${safe(shortTime(deal.checked))}</span>
     </div>
     <div class="condition-line">
       <span class="expiry">${ending}</span>
       ${peerLinks(deal, lookup)}
-      <span class="condition">${safe(deal.condition)}</span>
+      <span class="condition" title="${safe(deal.condition)}">${safe(deal.condition)}</span>
     </div>
     ${cardFooter(deal)}
   </article>`;
@@ -101,7 +89,7 @@ export function renderCard(deal, lookup = new Map()) {
 
 export function renderCards(deals, lookup = new Map()) {
   if (deals.length === 0) {
-    return '<div class="empty-state"><h3>No deals match those filters</h3><p>Try a wider discount, another store, a different verdict or a shorter search.</p></div>';
+    return `<div class="empty-state"><h3>No deals match those filters</h3><p>Try a wider discount, another store, a different verdict or a shorter search. All prices on this board are sourced and checked — broaden filters to see more verified offers.</p><button type="button" class="empty-reset" id="empty-reset">Clear filters</button></div>`;
   }
   const peers = lookup.size ? lookup : new Map(deals.map((deal) => [deal.id, deal]));
   return deals.map((deal) => renderCard(deal, peers)).join('');
@@ -122,27 +110,19 @@ export function renderPick(deal, position) {
 }
 
 function listRow(deal, caption) {
-  const link = `<a href="${safe(deal.url)}" target="_blank" rel="noopener noreferrer">${money(deal.sale)} ↗</a>`;
-  return `<li><span>${safe(caption)}</span>${link}</li>`;
+  return `<li><span>${safe(caption)}</span><a href="${safe(deal.url)}" target="_blank" rel="noopener noreferrer">${money(deal.sale)} ↗</a></li>`;
 }
 
 export function renderDialog(deal, catalog) {
   const verdict = verdictInfo(deal);
-  const twins = (deal.compareIds ?? [])
-    .map((id) => catalog.find((item) => item.id === id))
-    .filter(Boolean);
+  const twins = (deal.compareIds ?? []).map((id) => catalog.find((item) => item.id === id)).filter(Boolean);
   const cousinDeals = catalog
     .filter((item) => item.category === deal.category && item.id !== deal.id)
     .filter((item) => twins.every((twin) => twin.id !== item.id))
     .sort((left, right) => right.score - left.score)
     .slice(0, 3);
-
-  const twinBlock = twins.length
-    ? `<div class="peer-block"><h3>Same product at another checked store</h3><ul>${twins.map((peer) => listRow(peer, peer.store)).join('')}</ul></div>`
-    : '';
-  const cousinBlock = cousinDeals.length
-    ? `<div class="peer-block"><h3>Other checked ${safe(deal.category.toLowerCase())} deals</h3><ul>${cousinDeals.map((peer) => listRow(peer, `${peer.store} · ${peer.product}`)).join('')}</ul></div>`
-    : '';
+  const twinBlock = twins.length ? `<div class="peer-block"><h3>Same product at another checked store</h3><ul>${twins.map((peer) => listRow(peer, peer.store)).join('')}</ul></div>` : '';
+  const cousinBlock = cousinDeals.length ? `<div class="peer-block"><h3>Other checked ${safe(deal.category.toLowerCase())} deals</h3><ul>${cousinDeals.map((peer) => listRow(peer, `${peer.store} · ${peer.product}`)).join('')}</ul></div>` : '';
 
   return `<div class="dialog-top">
       <div>
@@ -159,7 +139,7 @@ export function renderDialog(deal, catalog) {
     </div>
     <div class="dialog-verdict">
       <strong>${safe(verdict.title)} — score ${safe(deal.score)}</strong>
-      <p>${safe(deal.evidence)}</p>
+      <p><b>Why it's good:</b> ${safe(deal.evidence)}</p>
       <small>${safe(verdict.detail)}</small>
     </div>
     <div class="dialog-meta">
