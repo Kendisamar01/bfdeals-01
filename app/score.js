@@ -6,12 +6,12 @@ export const verdicts = Object.freeze({
   low: {
     label: 'New low',
     short: 'LOW',
-    explanation: 'The cited source calls this a new, record or all-time low price.'
+    explanation: 'The cited source explicitly calls this a new, record or all-time low price.'
   },
   strong: {
     label: 'Strong price',
     short: 'STRONG',
-    explanation: 'The cited source reports a clearly better price than recent offers.'
+    explanation: 'The cited source reports a clearly better price than recent offers or a verified doorbuster.'
   },
   event: {
     label: 'Event price',
@@ -21,17 +21,28 @@ export const verdicts = Object.freeze({
   routine: {
     label: 'Routine sale',
     short: 'ROUTINE',
-    explanation: 'A modest cut or a recurring brand promotion, not a rare low.'
+    explanation: 'A modest or recurring cut, not a rare low. It is shown for context, not promoted as exceptional.'
   }
 });
 
-const evidenceWeight = { low: 24, strong: 15, event: 8, routine: 2 };
+const evidenceWeight = { low: 26, strong: 18, event: 9, routine: 2 };
+
+export function scoreParts(deal) {
+  const discount = Math.min(discountPercent(deal), 70) * 0.45;
+  const evidence = evidenceWeight[deal.verdict] ?? 0;
+  const freshness = deal.sourceDate >= '2026-11-27' ? 5 : deal.sourceDate >= '2026-11-25' ? 3 : 1;
+  const expiry = deal.expires ? 2 : 0;
+  return {
+    discount: Math.round(discount),
+    evidence,
+    freshness,
+    expiry,
+    total: Math.min(99, Math.round(discount + evidence + freshness + expiry))
+  };
+}
 
 export function scoreDeal(deal) {
-  const evidence = evidenceWeight[deal.verdict] ?? 0;
-  const dated = deal.sourceDate >= '2026-11-28' ? 3 : deal.sourceDate >= '2026-11-27' ? 2 : 0;
-  const expiring = deal.expires ? 2 : 0;
-  return Math.min(99, Math.round(discountPercent(deal) * 0.75 + evidence + dated + expiring));
+  return scoreParts(deal).total;
 }
 
 export function verdictInfo(deal) {

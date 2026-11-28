@@ -1,4 +1,4 @@
-import { verdictInfo } from './score.js';
+import { discountPercent, verdictInfo } from './score.js';
 
 export function uniqueValues(deals, key) {
   return [...new Set(deals.map((deal) => deal[key]))].sort((a, b) => a.localeCompare(b));
@@ -10,16 +10,16 @@ export function filterDeals(deals, state) {
   return deals.filter((deal) => {
     if (state.category && deal.category !== state.category) return false;
     if (state.store && deal.store !== state.store) return false;
-    if (Math.round((1 - deal.sale / deal.was) * 100) < minimum) return false;
+    if (discountPercent(deal) < minimum) return false;
     if (!query) return true;
-    const haystack = [deal.product, deal.store, deal.category, deal.evidence, verdictInfo(deal).label].join(' ').toLowerCase();
+    const haystack = [deal.product, deal.store, deal.category, deal.evidence, deal.condition, verdictInfo(deal).label].join(' ').toLowerCase();
     return haystack.includes(query);
   });
 }
 
 export function sortDeals(deals, mode) {
   const copy = deals.slice();
-  const off = (deal) => 1 - deal.sale / deal.was;
+  const off = (deal) => discountPercent(deal);
   if (mode === 'discount') return copy.sort((a, b) => off(b) - off(a) || b.was - a.was);
   if (mode === 'price') return copy.sort((a, b) => a.sale - b.sale || off(b) - off(a));
   if (mode === 'savings') return copy.sort((a, b) => b.was - b.sale - (a.was - a.sale));

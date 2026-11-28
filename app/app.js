@@ -1,5 +1,5 @@
 import { buildChips, filterDeals, sortDeals, uniqueValues } from './filters.js';
-import { scoreDeal } from './score.js';
+import { discountPercent, scoreDeal } from './score.js';
 import { money, renderCards, renderDialog } from './views.js';
 
 function fillSelect(select, values, label) {
@@ -45,8 +45,8 @@ export async function start() {
 
   document.querySelector('#stat-deals').textContent = scored.length;
   document.querySelector('#stat-stores').textContent = stores.length;
-  document.querySelector('#stat-discount').textContent = `${Math.max(...scored.map((deal) => Math.round((1 - deal.sale / deal.was) * 100)))}%`;
-  document.querySelector('#header-date').textContent = 'Checked 28 Nov 2026';
+  document.querySelector('#stat-discount').textContent = `${Math.max(...scored.map(discountPercent))}%`;
+  document.querySelector('#header-date').textContent = 'Checked 28 Nov · 03:12 UTC';
   document.querySelector('#checked-note').textContent = verificationNote;
   document.querySelector('#sale-window').textContent = saleWindow;
   document.querySelector('#top-product').textContent = scored[0].product;
@@ -70,8 +70,7 @@ export async function start() {
     grid.innerHTML = renderCards(shown);
     resultCount.textContent = shown.length;
 
-    const labels = buildChips(state);
-    chips.replaceChildren(...labels.map((label) => {
+    chips.replaceChildren(...buildChips(state).map((label) => {
       const chip = document.createElement('span');
       chip.className = 'chip';
       chip.textContent = label;
