@@ -1,3 +1,5 @@
+import { verdictInfo } from './score.js';
+
 export function uniqueValues(deals, key) {
   return [...new Set(deals.map((deal) => deal[key]))].sort((a, b) => a.localeCompare(b));
 }
@@ -8,22 +10,21 @@ export function filterDeals(deals, state) {
   return deals.filter((deal) => {
     if (state.category && deal.category !== state.category) return false;
     if (state.store && deal.store !== state.store) return false;
-    if (deal.discount < minimum) return false;
+    if (Math.round((1 - deal.sale / deal.was) * 100) < minimum) return false;
     if (!query) return true;
-    const haystack = [deal.product, deal.store, deal.category, deal.verdictLabel, deal.evidence]
-      .join(' ')
-      .toLowerCase();
+    const haystack = [deal.product, deal.store, deal.category, deal.evidence, verdictInfo(deal).label].join(' ').toLowerCase();
     return haystack.includes(query);
   });
 }
 
 export function sortDeals(deals, mode) {
   const copy = deals.slice();
-  if (mode === 'discount') return copy.sort((a, b) => b.discount - a.discount || b.was - a.was);
-  if (mode === 'price') return copy.sort((a, b) => a.sale - b.sale || b.discount - a.discount);
+  const off = (deal) => 1 - deal.sale / deal.was;
+  if (mode === 'discount') return copy.sort((a, b) => off(b) - off(a) || b.was - a.was);
+  if (mode === 'price') return copy.sort((a, b) => a.sale - b.sale || off(b) - off(a));
   if (mode === 'savings') return copy.sort((a, b) => b.was - b.sale - (a.was - a.sale));
-  const rank = { 'record-low': 2, 'inflated-was': 0 };
-  return copy.sort((a, b) => (rank[b.verdict] ?? 1) - (rank[a.verdict] ?? 1) || b.discount - a.discount);
+  if (mode === 'store') return copy.sort((a, b) => a.store.localeCompare(b.store) || off(b) - off(a));
+  return copy.sort((a, b) => b.score - a.score || off(b) - off(a));
 }
 
 export function buildChips(state) {

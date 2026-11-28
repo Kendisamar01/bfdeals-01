@@ -1,5 +1,6 @@
 import { buildChips, filterDeals, sortDeals, uniqueValues } from './filters.js';
-import { checkedTime, money, renderCards, renderDialog } from './views.js';
+import { scoreDeal } from './score.js';
+import { money, renderCards, renderDialog } from './views.js';
 
 function fillSelect(select, values, label) {
   values.forEach((value) => {
@@ -12,7 +13,11 @@ function fillSelect(select, values, label) {
 }
 
 export async function start() {
-  const { deals } = await import('./data.js');
+  const { deals, saleWindow, verificationNote } = await import('./data.js');
+  const scored = deals
+    .map((deal) => ({ ...deal, score: scoreDeal(deal) }))
+    .sort((a, b) => b.score - a.score || a.store.localeCompare(b.store));
+  const params = new URLSearchParams(location.search);
   const controls = {
     search: document.querySelector('#search'),
     category: document.querySelector('#category'),
@@ -27,15 +32,27 @@ export async function start() {
   const dialog = document.querySelector('#deal-dialog');
   const dialogInner = document.querySelector('#dialog-inner');
 
-  fillSelect(controls.category, uniqueValues(deals, 'category'), 'Category');
-  fillSelect(controls.store, uniqueValues(deals, 'store'), 'Store');
+  const categories = uniqueValues(scored, 'category');
+  const stores = uniqueValues(scored, 'store');
+  fillSelect(controls.category, categories, 'Category');
+  fillSelect(controls.store, stores, 'Store');
 
-  document.querySelector('#stat-deals').textContent = deals.length;
-  document.querySelector('#stat-stores').textContent = uniqueValues(deals, 'store').length;
-  const totalSavings = deals.reduce((sum, deal) => sum + deal.was - deal.sale, 0);
-  document.querySelector('#stat-savings').textContent = money(Math.round(totalSavings));
-  document.querySelector('#header-date').textContent = `Checked ${checkedTime(deals[0].checked).split(',')[0]}`;
-  document.querySelector('#checked-note').textContent = `All ${deals.length} prices stamped ${checkedTime(deals[0].checked)}`;
+  controls.search.value = params.get('q') ?? '';
+  controls.category.value = params.get('category') ?? '';
+  controls.store.value = params.get('store') ?? '';
+  controls.discount.value = params.get('discount') ?? '0';
+  controls.sort.value = params.get('sort') ?? 'score';
+
+  document.querySelector('#stat-deals').textContent = scored.length;
+  document.querySelector('#stat-stores').textContent = stores.length;
+  document.querySelector('#stat-discount').textContent = `${Math.max(...scored.map((deal) => Math.round((1 - deal.sale / deal.was) * 100)))}%`;
+  document.querySelector('#header-date').textContent = 'Checked 28 Nov 2026';
+  document.querySelector('#checked-note').textContent = verificationNote;
+  document.querySelector('#sale-window').textContent = saleWindow;
+  document.querySelector('#top-product').textContent = scored[0].product;
+  document.querySelector('#top-price').textContent = money(scored[0].sale);
+  document.querySelector('#top-store').textContent = scored[0].store;
+  document.querySelector('#top-score').textContent = String(scored[0].score);
 
   function readState() {
     return {
@@ -49,7 +66,7 @@ export async function start() {
 
   function update() {
     const state = readState();
-    const shown = sortDeals(filterDeals(deals, state), state.sort);
+    const shown = sortDeals(filterDeals(scored, state), state.sort);
     grid.innerHTML = renderCards(shown);
     resultCount.textContent = shown.length;
 
@@ -65,7 +82,23 @@ export async function start() {
     if (state.category) parts.push(state.category);
     if (state.store) parts.push(state.store);
     if (Number(state.discount)) parts.push(`${state.discount}% and up`);
-    resultContext.textContent = parts.length ? `in ${parts.join(' · ')}` : 'across all categories and stores';
+    resultContext.textContent = parts.length ? `in ${parts.join(' · ')}` : `across ${categories.length} categories and ${stores.length} stores`;
+
+    const next = new URLSearchParams();
+    if (state.query.trim()) next.set('q', state.query.trim());
+    if (state.category) next.set('category', state.category);
+    if (state.store) next.set('store', state.store);
+    if (Number(state.discount)) next.set('discount', state.discount);
+    if (state.sort !== 'score') next.set('sort', state.sort);
+    const query = next.toString();
+    history.replaceState(null, '', location.pathname + (query ? `?${query}` : ''));
+  }
+
+  function openDeal(id) {
+    const deal = scored.find((item) => item.id === id);
+    if (!deal) return;
+    dialogInner.innerHTML = renderDialog(deal, scored);
+    dialog.showModal();
   }
 
   Object.values(controls).forEach((control) => {
@@ -80,17 +113,13 @@ export async function start() {
     controls.category.value = '';
     controls.store.value = '';
     controls.discount.value = '0';
-    controls.sort.value = 'signal';
+    controls.sort.value = 'score';
     update();
   });
 
   grid.addEventListener('click', (event) => {
     const button = event.target.closest('[data-detail-id]');
-    if (!button) return;
-    const deal = deals.find((item) => item.id === button.dataset.detailId);
-    if (!deal) return;
-    dialogInner.innerHTML = renderDialog(deal);
-    dialog.showModal();
+    if (button) openDeal(button.dataset.detailId);
   });
 
   dialog.addEventListener('click', (event) => {
@@ -98,4 +127,6 @@ export async function start() {
   });
 
   update();
+  if (params.get('deal')) openDeal(params.get('deal'));
+  document.documentElement.dataset.ready = 'true';
 }
