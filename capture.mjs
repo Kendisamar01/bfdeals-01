@@ -10,7 +10,7 @@ const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const PORT = 8188;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const SHOT_PLAN = JSON.parse(await readFile(join(ROOT, 'shots.json'), 'utf8'));
-const { deals: sourceDeals } = await import('./app/data.js');
+const { deals: sourceDeals } = await import('./app/catalogue.js');
 const TOTAL_DEALS = sourceDeals.length;
 
 async function awaitServer() {
@@ -79,6 +79,7 @@ function captureView(page) {
       sort: document.querySelector('#sort').value,
       chipText: document.querySelector('#chips').innerText,
       shortcutCount: document.querySelectorAll('[data-quick-category]').length,
+      storeShortcuts: document.querySelectorAll('[data-quick-store]').length,
       bannerCount: Number(document.querySelector('#result-count').textContent),
       modalOpen: document.querySelector('#deal-dialog').hasAttribute('open'),
       modalText: document.querySelector('#dialog-inner').innerText,
@@ -94,19 +95,23 @@ function verifyShot(shot, view) {
   if (view.onScreen === 0 || view.complete === 0) {
     throw new Error(`${shot.file}: no complete deal card is visible`);
   }
-  if (view.shortcutCount < 5) {
-    throw new Error(`${shot.file}: quick category filters are missing`);
+  if (view.shortcutCount < 5 || view.storeShortcuts < 5) {
+    throw new Error(`${shot.file}: quick filters are missing`);
   }
   if (view.overflow > 1) {
     throw new Error(`${shot.file}: page overflows by ${view.overflow}px`);
   }
-  for (const word of ['Checked', '% off', 'Read from', 'Receipt', 'Check at']) {
-    if (!view.firstText.includes(word)) {
+  const cardText = view.firstText.toLowerCase();
+  for (const word of ['was', 'checked', '% off', 'read from', 'receipt', 'check at']) {
+    if (!cardText.includes(word)) {
       throw new Error(`${shot.file}: visible card is missing ${word}`);
     }
   }
   if (shot.path === '/' && !view.heroVisible) {
     throw new Error(`${shot.file}: the hero is not visible`);
+  }
+  if (shot.path === '/' && view.totalCards !== TOTAL_DEALS) {
+    throw new Error(`${shot.file}: the full board is not shown`);
   }
   if (shot.path.includes('category=Kitchen')) {
     if (view.category !== 'Kitchen' || view.discount !== '40' || view.sort !== 'discount') {
@@ -205,7 +210,7 @@ try {
     text: document.querySelector('.deal-card').innerText,
     url: location.search
   }));
-  if (searchResult.count !== 2 || !searchResult.text.includes('AirPods') || !searchResult.url.includes('q=AirPods')) {
+  if (searchResult.count !== 2 || !searchResult.text.includes('AirPods') || !searchResult.text.toLowerCase().includes('was') || !searchResult.url.includes('q=AirPods')) {
     throw new Error('search did not find both checked AirPods stores');
   }
 
@@ -216,14 +221,21 @@ try {
     throw new Error('cross-store comparison did not render');
   }
   await clickInPage(page, '.dialog-close');
+  await page.waitForFunction(() => !document.querySelector('#deal-dialog').hasAttribute('open'));
 
-  await clickInPage(page, '#reset');
-  await page.waitForFunction(
-    (expected) => document.querySelectorAll('.deal-card').length === expected,
-    {},
-    TOTAL_DEALS
-  );
+  await visit(page, '/?q=BFRIDAY');
+  await page.waitForFunction(() => document.querySelectorAll('.deal-card').length === 1);
+  const proofResult = await page.evaluate(() => ({
+    count: Number(document.querySelector('#result-count').textContent),
+    query: document.querySelector('#search').value,
+    text: document.querySelector('.deal-card').innerText,
+    url: location.search
+  }));
+  if (proofResult.count !== 1 || proofResult.query !== 'BFRIDAY' || !proofResult.text.includes('BFRIDAY') || !proofResult.url.includes('q=BFRIDAY')) {
+    throw new Error('search did not reach source and condition text');
+  }
 
+  await visit(page, '');
   await clickInPage(page, '[data-quick-category="Kitchen"]');
   await page.waitForFunction(() => document.querySelector('#category').value === 'Kitchen');
   const quickResult = await page.evaluate(() => ({
@@ -233,6 +245,18 @@ try {
   }));
   if (quickResult.count >= TOTAL_DEALS || !quickResult.active || !quickResult.url.includes('category=Kitchen')) {
     throw new Error('quick category filter did not apply');
+  }
+
+  await clickInPage(page, '#reset');
+  await clickInPage(page, '[data-quick-store="Amazon"]');
+  await page.waitForFunction(() => document.querySelector('#store').value === 'Amazon');
+  const quickStoreResult = await page.evaluate(() => ({
+    count: Number(document.querySelector('#result-count').textContent),
+    active: document.querySelector('[data-quick-store="Amazon"]').classList.contains('is-active'),
+    url: location.search
+  }));
+  if (quickStoreResult.count === 0 || !quickStoreResult.active || !quickStoreResult.url.includes('store=Amazon')) {
+    throw new Error('quick store filter did not apply');
   }
 
   await page.select('#store', 'Amazon');
@@ -261,6 +285,11 @@ try {
   await clickInPage(page, '[data-quick-verdict="strong"]');
   await page.waitForFunction(() =>
     [...document.querySelectorAll('.deal-card')].every((card) => card.dataset.verdict === 'strong')
+  );
+
+  await clickInPage(page, '[data-quick-verdict="event"]');
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.deal-card')].every((card) => card.dataset.verdict === 'event')
   );
 
   await clickInPage(page, '#reset');

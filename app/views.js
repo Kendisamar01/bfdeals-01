@@ -62,22 +62,22 @@ export function renderCard(deal, lookup = new Map()) {
   const verdict = verdictInfo(deal);
   const cut = discountPercent(deal);
   const savings = money(savedDollars(deal));
-  const ending = deal.expires ? `ends ${safe(deal.expires)}` : 'no end date published';
+  const ending = deal.expires ? `Ends ${safe(deal.expires)}` : 'No end date published';
   return `<article class="deal-card" data-verdict="${safe(deal.verdict)}" data-id="${safe(deal.id)}" data-discount="${cut}" data-store="${safe(deal.store)}">
     <div class="card-head">
       <span class="merchant">${safe(deal.store)}</span>
       <span class="category-tag">${safe(deal.category)}</span>
       <span class="verdict-tag">${safe(verdict.badge)}</span>
-      <span class="score" title="${safe(scoreExplanation(deal))}"><b>${deal.score}</b><small>score</small></span>
+      <span class="score" title="${safe(scoreExplanation(deal))}"><b>${safe(deal.score)}</b><small>score</small></span>
     </div>
     <h3 class="product">${safe(deal.product)}</h3>
     <div class="price-line">
       <span class="now">${money(deal.sale)}</span>
-      <span class="was">${money(deal.was)}</span>
+      <span class="was"><small>Was</small> ${money(deal.was)}</span>
       <span class="off">${cut}% off</span>
       <span class="saved">save ${savings}</span>
     </div>
-    <p class="why"><b>${safe(verdict.title)}:</b> ${safe(deal.evidence)}</p>
+    <p class="why"><b>${safe(verdict.title)} — why it matters:</b> ${safe(deal.evidence)}</p>
     <div class="proof-line">
       <span>Read from ${safe(deal.source)}</span>
       <span>Checked ${safe(shortTime(deal.checked))}</span>
@@ -101,11 +101,13 @@ export function renderCards(deals, lookup = new Map()) {
 
 export function renderPick(deal, position) {
   const verdict = verdictInfo(deal);
+  const reason = String(deal.evidence).split(/[.;]/)[0].slice(0, 92);
   return `<div class="pick-row">
     <span class="pick-rank">${position + 1}</span>
     <div class="pick-body">
       <b>${safe(deal.product)}</b>
-      <span>${safe(deal.store)} · ${safe(verdict.title)} · score ${deal.score}</span>
+      <span>${safe(deal.store)} · ${safe(verdict.title)} · score ${safe(deal.score)}</span>
+      <small>${safe(reason)}</small>
     </div>
     <div class="pick-price"><strong>${money(deal.sale)}</strong><small>${discountPercent(deal)}% off</small></div>
   </div>`;
@@ -143,12 +145,12 @@ export function renderDialog(deal, catalog) {
     </div>
     <div class="price-line dialog-price">
       <span class="now">${money(deal.sale)}</span>
-      <span class="was">${money(deal.was)}</span>
+      <span class="was"><small>Was</small> ${money(deal.was)}</span>
       <span class="off">${discountPercent(deal)}% off</span>
       <span class="saved">save ${money(savedDollars(deal))}</span>
     </div>
     <div class="dialog-verdict">
-      <strong>${safe(verdict.title)} — score ${deal.score}</strong>
+      <strong>${safe(verdict.title)} — score ${safe(deal.score)}</strong>
       <p>${safe(deal.evidence)}</p>
       <small>${safe(verdict.detail)}</small>
     </div>

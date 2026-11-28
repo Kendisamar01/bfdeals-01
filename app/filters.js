@@ -18,11 +18,12 @@ const VALID_SORTS = Object.keys(SORT_NAMES);
 
 export function createFilterState(params = new URLSearchParams()) {
   const requestedSort = params.get('sort') ?? 'score';
+  const requestedDiscount = Number(params.get('discount'));
   return {
     query: params.get('q') ?? '',
     category: params.get('category') ?? '',
     store: params.get('store') ?? '',
-    discount: Math.max(0, Number(params.get('discount')) || 0),
+    discount: Number.isFinite(requestedDiscount) ? Math.min(90, Math.max(0, requestedDiscount)) : 0,
     verdict: params.get('verdict') ?? '',
     sort: VALID_SORTS.includes(requestedSort) ? requestedSort : 'score'
   };
@@ -36,6 +37,20 @@ export function savedOf(deal) {
   return deal.was - deal.sale;
 }
 
+function searchable(deal) {
+  return [
+    deal.product,
+    deal.store,
+    deal.category,
+    deal.verdict,
+    VERDICT_NAMES[deal.verdict] ?? '',
+    deal.condition,
+    deal.evidence,
+    deal.source,
+    deal.expires ?? ''
+  ].join(' ').toLowerCase();
+}
+
 export function applyFilters(catalog, state) {
   const phrase = state.query.trim().toLowerCase();
   const matches = catalog.filter((deal) => {
@@ -44,7 +59,7 @@ export function applyFilters(catalog, state) {
     if (state.verdict && deal.verdict !== state.verdict) return false;
     if (state.discount > 0 && discountOf(deal) < state.discount) return false;
     if (!phrase) return true;
-    return `${deal.product} ${deal.store} ${deal.category} ${deal.verdict} ${deal.condition}`.toLowerCase().includes(phrase);
+    return searchable(deal).includes(phrase);
   });
 
   return matches.sort((left, right) => {
@@ -65,15 +80,23 @@ export function applyFilters(catalog, state) {
   });
 }
 
-export function categoryCounts(catalog, limit = 8) {
+function rankedCounts(catalog, field, limit) {
   const counts = new Map();
   for (const deal of catalog) {
-    counts.set(deal.category, (counts.get(deal.category) ?? 0) + 1);
+    counts.set(deal[field], (counts.get(deal[field]) ?? 0) + 1);
   }
   return [...counts.entries()]
     .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
     .slice(0, limit)
     .map(([name, count]) => ({ name, count }));
+}
+
+export function categoryCounts(catalog, limit = 8) {
+  return rankedCounts(catalog, 'category', limit);
+}
+
+export function storeCounts(catalog, limit = 6) {
+  return rankedCounts(catalog, 'store', limit);
 }
 
 export function buildChips(state) {

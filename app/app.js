@@ -1,4 +1,4 @@
-import { applyFilters, buildChips, categoryCounts, sortLabel, verdictLabel } from './filters.js';
+import { applyFilters, buildChips, categoryCounts, sortLabel, storeCounts, verdictLabel } from './filters.js';
 import { assertBrowserContract, assertClean, describeIntegrity } from './integrity.js';
 import { buildCatalog, discountPercent, verdicts } from './score.js';
 import { checkedTime, renderCards, renderDialog, renderPick } from './views.js';
@@ -33,7 +33,7 @@ function makeButton(label, attributes) {
 }
 
 export async function start() {
-  const data = await import('./data.js');
+  const data = await import('./catalogue.js');
   const { deals, saleWindow, verificationNote, checkedOn } = data;
   assertBrowserContract();
   assertClean(deals);
@@ -57,6 +57,7 @@ export async function start() {
   const dialogBody = document.querySelector('#dialog-inner');
   const categoryQuick = document.querySelector('#category-quick');
   const verdictQuick = document.querySelector('#verdict-quick');
+  const storeQuick = document.querySelector('#store-quick');
 
   const categories = distinct(catalog, 'category');
   const stores = distinct(catalog, 'store');
@@ -79,6 +80,10 @@ export async function start() {
   for (const entry of categoryCounts(catalog, 7)) {
     categoryQuick.append(makeButton(`${entry.name} (${entry.count})`, { 'data-quick-category': entry.name }));
   }
+  storeQuick.append(makeButton('All stores', { 'data-quick-store': '' }));
+  for (const entry of storeCounts(catalog, 6)) {
+    storeQuick.append(makeButton(`${entry.name} (${entry.count})`, { 'data-quick-store': entry.name }));
+  }
 
   const widestCut = Math.max(...catalog.map(discountPercent));
   document.querySelector('#stat-deals').textContent = catalog.length;
@@ -94,6 +99,8 @@ export async function start() {
     .map((deal, position) => renderPick(deal, position))
     .join('');
 
+  let activeDeal = null;
+
   function readState() {
     return {
       query: fields.search.value,
@@ -105,7 +112,7 @@ export async function start() {
     };
   }
 
-  function writeUrl(state) {
+  function writeUrl(state, dealId) {
     const next = new URLSearchParams();
     if (state.query.trim()) next.set('q', state.query.trim());
     if (state.category) next.set('category', state.category);
@@ -113,6 +120,7 @@ export async function start() {
     if (state.discount > 0) next.set('discount', String(state.discount));
     if (state.verdict) next.set('verdict', state.verdict);
     if (state.sort !== 'score') next.set('sort', state.sort);
+    if (dealId) next.set('deal', dealId);
     const suffix = next.toString();
     history.replaceState(null, '', location.pathname + (suffix ? `?${suffix}` : ''));
   }
@@ -126,17 +134,18 @@ export async function start() {
     }));
   }
 
+  function markGroup(group, attribute, value) {
+    for (const button of group.querySelectorAll(`[${attribute}]`)) {
+      const selected = button.getAttribute(attribute) === value;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+  }
+
   function markShortcuts(state) {
-    for (const button of categoryQuick.querySelectorAll('[data-quick-category]')) {
-      const active = button.dataset.quickCategory === state.category;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-pressed', String(active));
-    }
-    for (const button of verdictQuick.querySelectorAll('[data-quick-verdict]')) {
-      const active = button.dataset.quickVerdict === state.verdict;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-pressed', String(active));
-    }
+    markGroup(categoryQuick, 'data-quick-category', state.category);
+    markGroup(verdictQuick, 'data-quick-verdict', state.verdict);
+    markGroup(storeQuick, 'data-quick-store', state.store);
   }
 
   function describeScope(state) {
@@ -159,7 +168,7 @@ export async function start() {
     contextLabel.textContent = describeScope(state);
     drawChips(buildChips(state));
     markShortcuts(state);
-    writeUrl(state);
+    writeUrl(state, dialog.open ? activeDeal : null);
   }
 
   function showDeal(id) {
@@ -167,8 +176,10 @@ export async function start() {
     if (!deal) {
       return;
     }
+    activeDeal = id;
     dialogBody.innerHTML = renderDialog(deal, catalog);
     dialog.showModal();
+    writeUrl(readState(), id);
   }
 
   function clearAll() {
@@ -181,9 +192,12 @@ export async function start() {
     draw();
   }
 
+  function jumpToDeals() {
+    document.querySelector('#deals').scrollIntoView({ block: 'start' });
+  }
+
   for (const control of Object.values(fields)) {
     control.addEventListener('input', draw);
-    control.addEventListener('change', draw);
   }
   document.querySelector('#filters').addEventListener('submit', (event) => event.preventDefault());
   document.querySelector('#reset').addEventListener('click', clearAll);
@@ -195,7 +209,7 @@ export async function start() {
     }
     fields.category.value = button.dataset.quickCategory;
     draw();
-    document.querySelector('#deals').scrollIntoView({ block: 'start' });
+    jumpToDeals();
   });
 
   verdictQuick.addEventListener('click', (event) => {
@@ -205,7 +219,17 @@ export async function start() {
     }
     fields.verdict.value = button.dataset.quickVerdict;
     draw();
-    document.querySelector('#deals').scrollIntoView({ block: 'start' });
+    jumpToDeals();
+  });
+
+  storeQuick.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-quick-store]');
+    if (!button) {
+      return;
+    }
+    fields.store.value = button.dataset.quickStore;
+    draw();
+    jumpToDeals();
   });
 
   board.addEventListener('click', (event) => {
@@ -218,6 +242,10 @@ export async function start() {
     if (event.target === dialog || event.target.matches('.dialog-close')) {
       dialog.close();
     }
+  });
+  dialog.addEventListener('close', () => {
+    activeDeal = null;
+    writeUrl(readState(), null);
   });
 
   draw();

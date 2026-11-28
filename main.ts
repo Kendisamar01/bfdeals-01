@@ -1,7 +1,17 @@
 import { cpSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertClean } from './app/integrity.js';
+import {
+  ACCEPTED_KINDS,
+  CHECK_FLOOR,
+  DEAL_MAX,
+  DEAL_MIN,
+  REQUIRED_MARKUP_IDS,
+  WINDOW_END,
+  WINDOW_START,
+  assertClean
+} from './app/integrity.js';
+import { linkFixes } from './app/curated-deals.js';
 import {
   buildDossier,
   firstLoadOf,
@@ -14,9 +24,6 @@ const HERE = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const OUT = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 const APP = join(HERE, 'app');
 const SHOTS = join(HERE, 'screenshots');
-const WINDOW_START = '2026-11-16';
-const WINDOW_END = '2026-11-28';
-const VERDICTS = ['low', 'strong', 'event', 'routine'];
 const REQUIRED_APP_FILES = [
   'index.html',
   'style.css',
@@ -27,6 +34,9 @@ const REQUIRED_APP_FILES = [
   'score.js',
   'views.js',
   'data.js',
+  'extra-deals.js',
+  'curated-deals.js',
+  'catalogue.js',
   'favicon.svg'
 ];
 const FIRST_LOAD_FILES = [
@@ -39,33 +49,7 @@ const FIRST_LOAD_FILES = [
   'score.js',
   'views.js'
 ];
-const REQUIRED_MARKUP_IDS = [
-  'search',
-  'category',
-  'store',
-  'discount',
-  'verdict',
-  'sort',
-  'reset',
-  'filters',
-  'category-quick',
-  'verdict-quick',
-  'deal-grid',
-  'result-count',
-  'result-context',
-  'chips',
-  'checked-note',
-  'sale-window',
-  'header-date',
-  'footer-date',
-  'top-picks',
-  'stat-deals',
-  'stat-stores',
-  'stat-categories',
-  'stat-discount',
-  'deal-dialog',
-  'dialog-inner'
-];
+const LATER_LOAD_FILES = ['data.js', 'extra-deals.js', 'curated-deals.js', 'catalogue.js'];
 const REQUIRED_DEAL_IDS = [
   'airpods-pro-3-walmart',
   'airpods-pro-3-amazon',
@@ -77,7 +61,22 @@ const REQUIRED_DEAL_IDS = [
   'noco-gb40-amazon',
   'alienware-aw2726dm-dell',
   'nex-playground-amazon',
-  'airtag-2-amazon'
+  'airtag-2-amazon',
+  'oura-ring-5-oura',
+  'eufy-omni-c28-amazon',
+  'first-light-ps5',
+  'peacock-select-monthly',
+  'cricut-joy-2-amazon',
+  'hbo-max-basic-monthly',
+  'switchbot-bot-amazon',
+  'sony-wh1000xm4c-amazon',
+  'nothing-ear-3a-amazon',
+  'macbook-neo-256-amazon',
+  'lg-b6e-55-bestbuy',
+  'catan-6th-amazon',
+  'lego-botanicals-bonsai-amazon',
+  'insta360-link-2-amazon',
+  'apple-watch-se-3-amazon'
 ];
 const EXPECTED_VERDICTS = {
   'beats-studio-pro-walmart': 'event',
@@ -85,8 +84,10 @@ const EXPECTED_VERDICTS = {
   'noco-gb40-amazon': 'low',
   'alienware-aw2726dm-dell': 'low',
   'nex-playground-amazon': 'low',
-  'airtag-2-amazon': 'low'
+  'airtag-2-amazon': 'low',
+  'oura-ring-5-oura': 'strong'
 };
+const EXPECTED_CATEGORIES = ['Board games', 'Laptops', 'Streaming', 'TVs', 'Wearables'];
 
 function fail(message) {
   throw new Error(`entry check: ${message}`);
@@ -126,14 +127,14 @@ function byteSize(path) {
 }
 
 async function auditCatalogue() {
-  const catalogue = await import('./app/data.js');
+  const catalogue = await import('./app/catalogue.js');
   const { deals, checkedOn, saleWindow, verificationNote } = catalogue;
 
   if (!Array.isArray(deals) || !Object.isFrozen(deals)) {
     fail('deals are not a frozen array');
   }
-  if (deals.length < 60 || deals.length > 80) {
-    fail(`expected 60 to 80 deals, found ${deals.length}`);
+  if (deals.length !== DEAL_MAX || DEAL_MAX < DEAL_MIN) {
+    fail(`expected ${DEAL_MAX} deals, found ${deals.length}`);
   }
   if (!isFilled(saleWindow) || !isFilled(verificationNote)) {
     fail('sale window or verification note is empty');
@@ -141,7 +142,7 @@ async function auditCatalogue() {
   if (!saleWindow.includes('Cyber Monday')) {
     fail('sale window lost Cyber Monday');
   }
-  if (!verificationNote.includes('28 November 2026')) {
+  if (!verificationNote.includes('28 November 2026') || !verificationNote.includes('10:12 UTC')) {
     fail('verification note lost its read date');
   }
 
@@ -155,11 +156,16 @@ async function auditCatalogue() {
   if (byId.size !== ids.length) {
     fail('duplicate deal ids');
   }
-  if (categories.size < 14 || stores.size < 14) {
+  if (categories.size < 24 || stores.size < 17) {
     fail(`thin coverage (${categories.size} categories, ${stores.size} stores)`);
   }
-  if (report.counts.low < 5 || report.counts.strong < 10 || report.counts.event < 20) {
+  if (report.counts.low < 6 || report.counts.strong < 12 || report.counts.event < 30) {
     fail(`too few evidenced deals (${JSON.stringify(report.counts)})`);
+  }
+  for (const category of EXPECTED_CATEGORIES) {
+    if (!categories.has(category)) {
+      fail(`lost ${category} coverage`);
+    }
   }
 
   const listingKeys = new Set();
@@ -175,6 +181,9 @@ async function auditCatalogue() {
     if (!isSecure(deal.url) || !isSecure(deal.sourceUrl)) {
       fail(`${deal.id} has a non-secure link`);
     }
+    if (deal.url.startsWith('https://link.amazon/')) {
+      fail(`${deal.id} still uses a broken short link`);
+    }
     if (!Number.isFinite(deal.sale) || !Number.isFinite(deal.was) || deal.sale <= 0 || deal.sale >= deal.was) {
       fail(`${deal.id} prices do not add up`);
     }
@@ -185,7 +194,11 @@ async function auditCatalogue() {
     if (!/^2026-11-\d\d$/.test(deal.sourceDate) || deal.sourceDate < WINDOW_START || deal.sourceDate > WINDOW_END) {
       fail(`${deal.id} source date is outside the event window`);
     }
-    if (moment(deal.checked, `${deal.id} check time`) > checkedAt) {
+    const checked = moment(deal.checked, `${deal.id} check time`);
+    if (checked < Date.parse(CHECK_FLOOR)) {
+      fail(`${deal.id} was checked before the event window`);
+    }
+    if (checked > checkedAt) {
       fail(`${deal.id} was checked after the catalogue stamp`);
     }
     if (deal.expires !== null && (!isFilled(deal.expires) || !Number.isFinite(Date.parse(deal.expires)))) {
@@ -194,7 +207,7 @@ async function auditCatalogue() {
     if (deal.evidence.trim().length < 60 || deal.condition.trim().length < 10) {
       fail(`${deal.id} evidence is too thin`);
     }
-    if (!VERDICTS.includes(deal.verdict)) {
+    if (!ACCEPTED_KINDS.includes(deal.verdict)) {
       fail(`${deal.id} has an unknown verdict`);
     }
     if (!Array.isArray(deal.compareIds)) {
@@ -219,6 +232,14 @@ async function auditCatalogue() {
     listingKeys.add(listingKey);
   }
 
+  for (const [id, repaired] of Object.entries(linkFixes)) {
+    if (!isSecure(repaired)) {
+      fail(`${id} repair is not a secure link`);
+    }
+    if (byId.get(id)?.url !== repaired) {
+      fail(`${id} did not receive its canonical merchant link`);
+    }
+  }
   for (const required of REQUIRED_DEAL_IDS) {
     if (!byId.has(required)) {
       fail(`lost ${required}`);
@@ -257,9 +278,14 @@ function auditApp() {
       fail(`app/index.html lost #${id}`);
     }
   }
+  if (!markup.includes('110 checked offers')) {
+    fail('app/index.html lost the checked-offer count');
+  }
   const appSource = readText(join(APP, 'app.js'));
-  if (!appSource.includes('data-quick-category') || !appSource.includes('data-quick-verdict')) {
-    fail('quick filter controls are not wired');
+  for (const hook of ['data-quick-category', 'data-quick-verdict', 'data-quick-store']) {
+    if (!appSource.includes(hook)) {
+      fail(`quick filter control ${hook} is not wired`);
+    }
   }
 
   const facts = htmlFacts(markup);
@@ -275,8 +301,10 @@ function auditApp() {
       fail(`app/${path} is not in the first load`);
     }
   }
-  if (load.paths.includes('data.js') || !load.later.includes('data.js')) {
-    fail('deal data must load through import()');
+  for (const path of LATER_LOAD_FILES) {
+    if (load.paths.includes(path) || !load.later.includes(path)) {
+      fail(`app/${path} must load through import()`);
+    }
   }
 
   const textOf = (path) => readFileSync(join(APP, path));
@@ -346,6 +374,9 @@ function auditShots() {
     }
   }
 
+  if (!plan.some((shot) => shot.path === '/')) {
+    fail('no full board screenshot is configured');
+  }
   if (!plan.some((shot) => shot.path.includes('category=') && shot.path.includes('discount='))) {
     fail('no filtered screenshot is configured');
   }

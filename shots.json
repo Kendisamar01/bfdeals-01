@@ -1,6 +1,27 @@
 [
-  { "file": "01-deal-board.jpg", "path": "/", "scroll": 0, "viewport": { "width": 1280, "height": 800 } },
-  { "file": "02-filtered-board.jpg", "path": "/?category=Kitchen&discount=40&sort=discount", "scroll": "#deals", "viewport": { "width": 1280, "height": 800 } },
-  { "file": "03-verdict-evidence.jpg", "path": "/?deal=nike-jordan-trunner-nike", "scroll": "#deals", "dialog": true, "viewport": { "width": 1280, "height": 800 } },
-  { "file": "04-phone-board.jpg", "path": "/?category=Toys&discount=40&verdict=event&sort=discount", "scroll": "#deals", "viewport": { "width": 390, "height": 844 } }
+  {
+    "file": "01-deal-board.jpg",
+    "path": "/",
+    "scroll": 0,
+    "viewport": { "width": 1280, "height": 800 }
+  },
+  {
+    "file": "02-filtered-board.jpg",
+    "path": "/?category=Kitchen&discount=40&sort=discount",
+    "scroll": "#deals",
+    "viewport": { "width": 1280, "height": 800 }
+  },
+  {
+    "file": "03-verdict-evidence.jpg",
+    "path": "/?deal=nike-jordan-trunner-nike",
+    "scroll": "#deals",
+    "dialog": true,
+    "viewport": { "width": 1280, "height": 800 }
+  },
+  {
+    "file": "04-phone-board.jpg",
+    "path": "/?category=Toys&discount=40&verdict=event&sort=discount",
+    "scroll": "#deal-grid",
+    "viewport": { "width": 390, "height": 844 }
+  }
 ]

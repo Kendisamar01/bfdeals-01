@@ -1,7 +1,12 @@
-const ACCEPTED_KINDS = Object.freeze(['low', 'strong', 'event', 'routine']);
-const WINDOW_START = '2026-11-16';
-const WINDOW_END = '2026-11-28';
-const REQUIRED_MARKUP_IDS = Object.freeze([
+export const ACCEPTED_KINDS = Object.freeze(['low', 'strong', 'event', 'routine']);
+export const WINDOW_START = '2026-11-16';
+export const WINDOW_END = '2026-11-28';
+export const CHECK_FLOOR = '2026-11-16T00:00:00Z';
+export const CHECK_CEILING = '2026-11-28T23:59:59Z';
+export const DEAL_MIN = 60;
+export const DEAL_MAX = 110;
+export const REQUIRED_MARKUP_IDS = Object.freeze([
+  'fatal',
   'search',
   'category',
   'store',
@@ -10,6 +15,9 @@ const REQUIRED_MARKUP_IDS = Object.freeze([
   'sort',
   'reset',
   'filters',
+  'category-quick',
+  'verdict-quick',
+  'store-quick',
   'deal-grid',
   'result-count',
   'result-context',
@@ -44,7 +52,11 @@ function validDay(value) {
 }
 
 function validMoment(value) {
-  return filledText(value) && Number.isFinite(Date.parse(value));
+  if (!filledText(value)) {
+    return false;
+  }
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && parsed >= Date.parse(CHECK_FLOOR) && parsed <= Date.parse(CHECK_CEILING);
 }
 
 function plausiblePrices(deal) {
@@ -52,7 +64,7 @@ function plausiblePrices(deal) {
 }
 
 function cutPercent(deal) {
-  return Math.round((1 - deal.sale / deal.was) * 100);
+  return deal.was > 0 ? Math.round((1 - deal.sale / deal.was) * 100) : 0;
 }
 
 function dollarsSaved(deal) {
@@ -90,6 +102,13 @@ function unknownComparisons(deals) {
   return deals.flatMap((deal) => (deal.compareIds ?? []).filter((id) => !known.has(id)));
 }
 
+function oneWayComparisons(deals) {
+  const byId = new Map(deals.map((deal) => [deal.id, deal]));
+  return deals.flatMap((deal) => (deal.compareIds ?? [])
+    .filter((id) => id !== deal.id && byId.has(id) && !(byId.get(id).compareIds ?? []).includes(deal.id))
+    .map((id) => `${deal.id}->${id}`));
+}
+
 function suspectLinks(deals) {
   return deals
     .filter((deal) => !secureLink(deal.url) || !secureLink(deal.sourceUrl))
@@ -113,7 +132,9 @@ function badTimestamps(deals) {
 }
 
 function thinEvidence(deals) {
-  return deals.filter((deal) => deal.evidence.trim().length < 60 || deal.condition.trim().length < 10).map((deal) => deal.id);
+  return deals
+    .filter((deal) => !filledText(deal.evidence) || deal.evidence.trim().length < 60 || !filledText(deal.condition) || deal.condition.trim().length < 10)
+    .map((deal) => deal.id);
 }
 
 function badVerdicts(deals) {
@@ -134,6 +155,8 @@ export function auditDeals(deals) {
   const checks = [
     ['repeated ids', repeatedIdentifiers(deals)],
     ['unknown comparisons', unknownComparisons(deals)],
+    ['one-way comparisons', oneWayComparisons(deals)],
+    ['duplicate listings', duplicateStoreProducts(deals)],
     ['non-secure links', suspectLinks(deals)],
     ['bad price pairs', mispriced(deals)],
     ['implausible cuts', extremeCuts(deals)],
@@ -148,14 +171,14 @@ export function auditDeals(deals) {
       issues.push(note);
     }
   }
-  if (deals.length < 60 || deals.length > 80) {
+  if (deals.length < DEAL_MIN || deals.length > DEAL_MAX) {
     issues.push(`deal count outside the expected range: ${deals.length}`);
   }
   const counts = countByKind(deals);
-  if (counts.low < 5 || counts.strong < 10 || counts.event < 20) {
+  if (counts.low < 6 || counts.strong < 12 || counts.event < 30) {
     issues.push(`too few evidenced deals: ${JSON.stringify(counts)}`);
   }
-  if (uniqueIn(deals, 'category') < 14 || uniqueIn(deals, 'store') < 14) {
+  if (uniqueIn(deals, 'category') < 24 || uniqueIn(deals, 'store') < 17) {
     issues.push('coverage is thinner than the board promises');
   }
   return {

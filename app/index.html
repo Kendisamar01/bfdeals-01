@@ -10,6 +10,8 @@
   <script type="module" src="/main.js"></script>
 </head>
 <body>
+  <div class="fatal" id="fatal" role="alert"></div>
+
   <header class="site-header">
     <div class="shell header-inner">
       <a class="brand" href="#top" aria-label="Deal Ledger home">
@@ -31,6 +33,12 @@
         <p class="eyebrow">Black Friday / Cyber Monday 2026</p>
         <h1>Black Friday, <span>with receipts.</span></h1>
         <p class="hero-text">Named products, named stores, exact cuts, dated price sources, check times and honest verdicts — with a direct link to buy.</p>
+        <div class="proof-strip" aria-label="What every card shows">
+          <span>110 checked offers</span>
+          <span>Prior price + exact cut</span>
+          <span>Source date + check time</span>
+          <span>Direct store link</span>
+        </div>
         <div class="hero-stats" aria-label="Board summary">
           <div class="stat"><strong id="stat-deals">—</strong><span>deals checked</span></div>
           <div class="stat"><strong id="stat-stores">—</strong><span>stores</span></div>
@@ -56,7 +64,7 @@
       <form class="filters" id="filters" aria-label="Filter deals">
         <label class="field field-search">
           <span>Search</span>
-          <input id="search" type="search" placeholder="Product, store or category" autocomplete="off">
+          <input id="search" type="search" placeholder="Product, store, source or proof" autocomplete="off">
         </label>
         <label class="field">
           <span>Category</span>
@@ -97,10 +105,13 @@
 
       <div class="shortcuts" aria-label="Quick filters">
         <div class="shortcut-group" id="category-quick" aria-label="Jump to a category"></div>
+        <div class="shortcut-group" id="store-quick" aria-label="Jump to a store"></div>
         <div class="shortcut-group" id="verdict-quick" aria-label="Jump to a verdict">
           <span>Show me</span>
+          <button type="button" data-quick-verdict="">everything</button>
           <button type="button" data-quick-verdict="low">documented lows</button>
           <button type="button" data-quick-verdict="strong">strong prices</button>
+          <button type="button" data-quick-verdict="event">event prices</button>
           <button type="button" data-quick-verdict="routine">routine sales</button>
         </div>
       </div>
