@@ -14,6 +14,7 @@ import {
   assertClean
 } from './app/integrity.js';
 import { linkFixes } from './app/curated-deals.js';
+import { weekendFixes } from './app/weekend-deals.js';
 import {
   buildDossier,
   firstLoadOf,
@@ -42,6 +43,7 @@ const REQUIRED_APP_FILES = [
   'new-deals.js',
   'later-deals.js',
   'roundup-deals.js',
+  'weekend-deals.js',
   'catalogue.js',
   'favicon.svg'
 ];
@@ -63,6 +65,7 @@ const LATER_LOAD_FILES = [
   'new-deals.js',
   'later-deals.js',
   'roundup-deals.js',
+  'weekend-deals.js',
   'catalogue.js'
 ];
 const REQUIRED_DEAL_IDS = [
@@ -187,7 +190,40 @@ const REQUIRED_DEAL_IDS = [
   'galaxy-z-fold-8-512-amazon',
   'pixel-11-pro-512-amazon',
   'macbook-neo-512-amazon',
-  'iphone-air-256-bestbuy'
+  'iphone-air-256-bestbuy',
+  'anker-universal-charger-amazon',
+  'anker-magstand-25w-qi22-amazon',
+  'anker-maggo-3in1-station-72-amazon',
+  'anker-maggo-ufo-3in1-amazon',
+  'anker-nano-desk-clamp-strip-amazon',
+  'anker-prime-200w-station-amazon',
+  'anker-maggo-2in1-stand-amazon',
+  'anker-maggo-3in1-foldable-66-amazon',
+  'anker-zolo-20k-33-amazon',
+  'anker-nano-45w-10k-amazon',
+  'anker-nano-5k-builtin-amazon',
+  'anker-100w-laptop-smart-charger-amazon',
+  'anker-nano-neo-45w-65w-amazon',
+  'anker-nano-smart-display-45w-amazon',
+  'anker-prime-100w-3port-amazon',
+  'anker-140w-4port-amazon',
+  'anker-nano-70w-3port-amazon',
+  'anker-20w-usb-c-amazon',
+  'anker-prime-160w-3port-amazon',
+  'anker-10in1-smart-hub-amazon',
+  'anker-4in1-usb-hub-amazon',
+  'walmart-hisense-h5r1-65',
+  'walmart-acer-chromebook-514',
+  'target-dyson-v9-motorbar',
+  'surlatable-staub-7qt',
+  'hexclad-level-up-bundle',
+  'brooklinen-luxe-sateen-set',
+  'pottery-barn-gingerbread-train',
+  'macys-ralph-lauren-towel-set',
+  'walmart-carote-27pc',
+  'walmart-shark-navigator-nv360',
+  'walmart-beranmey-slippers',
+  'walmart-magnetic-tiles'
 ];
 const EXPECTED_VERDICTS = {
   'beats-studio-pro-walmart': 'event',
@@ -207,17 +243,23 @@ const EXPECTED_VERDICTS = {
   'sonos-beam-2-amazon': 'event',
   'elegoo-centauri-2-elegoo': 'event',
   'pixel-watch-5-41-amazon': 'strong',
-  'anker-prime-qi2-foldable-amazon': 'strong',
+  'anker-prime-qi2-foldable-amazon': 'low',
   'macbook-pro-m6-14-1tb-amazon': 'low',
   'apple-watch-12-46-amazon': 'low',
   'anker-150w-travel-station-amazon': 'low',
   'pixelsnap-ring-stand-amazon': 'low',
   'galaxy-buds-4-pro-amazon': 'low',
   'ipad-mini-oled-amazon': 'low',
-  'pixel-watch-5-45-amazon': 'strong'
+  'pixel-watch-5-45-amazon': 'strong',
+  'anker-universal-charger-amazon': 'low',
+  'anker-laptop-power-bank-amazon': 'low',
+  'anker-maggo-2-pro-10k-amazon': 'low',
+  'anker-100w-laptop-smart-charger-amazon': 'low',
+  'anker-10in1-smart-hub-amazon': 'low'
 };
 const EXPECTED_CATEGORIES = [
   '3D printing',
+  'Bedding',
   'Board games',
   'Chargers',
   'Cleaning',
@@ -225,6 +267,7 @@ const EXPECTED_CATEGORIES = [
   'Gaming',
   'Home',
   'Home audio',
+  'Home decor',
   'Laptops',
   'Lighting',
   'Outdoors',
@@ -292,7 +335,7 @@ async function auditCatalogue() {
   if (!saleWindow.includes('Cyber Monday')) {
     fail('sale window lost Cyber Monday');
   }
-  if (!verificationNote.includes(`${DEAL_TOTAL} prices`) || !verificationNote.includes('28 November 2026') || !verificationNote.includes('15:20 UTC')) {
+  if (!verificationNote.includes(`${DEAL_TOTAL} prices`) || !verificationNote.includes('28 November 2026') || !verificationNote.includes('16:35 UTC')) {
     fail('verification note lost its read date');
   }
 
@@ -393,6 +436,27 @@ async function auditCatalogue() {
       fail(`${id} did not receive its canonical merchant link`);
     }
   }
+  for (const [id, patch] of Object.entries(weekendFixes)) {
+    const patched = byId.get(id);
+    if (!patched) {
+      fail(`${id} refresh target is missing`);
+    }
+    if (patch.url && !isSecure(patch.url)) {
+      fail(`${id} refresh link is not secure`);
+    }
+    if (!isSecure(patch.sourceUrl)) {
+      fail(`${id} refresh source link is not secure`);
+    }
+    if (patch.url && patched.url !== patch.url) {
+      fail(`${id} did not receive its refreshed merchant link`);
+    }
+    if (patch.verdict && patched.verdict !== patch.verdict) {
+      fail(`${id} did not receive its refreshed verdict`);
+    }
+    if (patch.checked !== CHECK_STAMP) {
+      fail(`${id} refresh stamp drifted from the published proof`);
+    }
+  }
   for (const required of REQUIRED_DEAL_IDS) {
     if (!byId.has(required)) {
       fail(`lost ${required}`);
@@ -433,6 +497,12 @@ function auditApp() {
   }
   if (!markup.includes(`${DEAL_TOTAL} checked offers`)) {
     fail('app/index.html lost the checked-offer count');
+  }
+  if (!markup.includes('29 stores · 40 categories')) {
+    fail('app/index.html lost the coverage count');
+  }
+  if (!markup.includes('20 documented lows')) {
+    fail('app/index.html lost the documented-low count');
   }
   const appSource = readText(join(APP, 'app.js'));
   for (const hook of ['data-quick-category', 'data-quick-verdict', 'data-quick-store']) {

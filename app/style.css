@@ -14,7 +14,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: auto; }
 body {
   margin: 0;
   color: var(--ink);
@@ -241,15 +241,15 @@ h1 span { color: var(--lime); }
   .result-bar { align-items: start; flex-direction: column; gap: 3px; }
   .chips { justify-content: flex-start; }
   .deal-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .deal-card { min-height: 0; padding: 6px 10px 5px 12px; }
+  .deal-card { min-height: 0; padding: 5px 10px 4px 11px; }
   .deal-card .saved { display: inline; }
   .product { font-size: 0.96rem; min-height: 0; }
   .now { font-size: 1.65rem; }
-  .why { -webkit-line-clamp: 4; font-size: 0.78rem; }
-  .proof-line { font-size: 0.71rem; }
-  .condition-line { flex-wrap: wrap; font-size: 0.7rem; }
-  .condition { -webkit-line-clamp: 2; }
-  .card-foot { gap: 13px; }
+  .why { -webkit-line-clamp: 3; font-size: 0.76rem; }
+  .proof-line { font-size: 0.7rem; }
+  .condition-line { flex-wrap: wrap; font-size: 0.69rem; }
+  .condition { -webkit-line-clamp: 1; }
+  .card-foot { gap: 11px; }
   .legend { padding: 12px 15px 14px; }
   .legend-head { flex-direction: column; gap: 0; }
   .legend-grid { grid-template-columns: 1fr; gap: 8px; }
