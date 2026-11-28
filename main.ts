@@ -36,6 +36,8 @@ const REQUIRED_APP_FILES = [
   'data.js',
   'extra-deals.js',
   'curated-deals.js',
+  'fresh-deals.js',
+  'new-deals.js',
   'catalogue.js',
   'favicon.svg'
 ];
@@ -49,7 +51,7 @@ const FIRST_LOAD_FILES = [
   'score.js',
   'views.js'
 ];
-const LATER_LOAD_FILES = ['data.js', 'extra-deals.js', 'curated-deals.js', 'catalogue.js'];
+const LATER_LOAD_FILES = ['data.js', 'extra-deals.js', 'curated-deals.js', 'fresh-deals.js', 'new-deals.js', 'catalogue.js'];
 const REQUIRED_DEAL_IDS = [
   'airpods-pro-3-walmart',
   'airpods-pro-3-amazon',
@@ -76,7 +78,64 @@ const REQUIRED_DEAL_IDS = [
   'catan-6th-amazon',
   'lego-botanicals-bonsai-amazon',
   'insta360-link-2-amazon',
-  'apple-watch-se-3-amazon'
+  'apple-watch-se-3-amazon',
+  'sonos-play-amazon',
+  'anker-laptop-power-bank-amazon',
+  'galaxy-z-fold-8-amazon',
+  'acer-swift-air-14-bestbuy',
+  'lego-project-hail-mary-amazon',
+  'ember-mug-3-amazon',
+  'apple-watch-ultra-4-walmart',
+  'iniu-p55-bank-amazon',
+  'hisense-canvas-55-amazon',
+  'pixel-buds-2a-amazon',
+  'dell-xps-13-dell',
+  'soundcore-liberty-5-pro-amazon',
+  'powerbeats-pro-2-amazon',
+  'airpods-max-2-amazon',
+  'meta-quest-3s-amazon',
+  'ghost-of-yotei-bestbuy',
+  'azul-board-game-amazon',
+  'cmf-buds-2a-amazon',
+  'govee-outdoor-lights-2-amazon',
+  'ecobee-premium-amazon',
+  'hue-festavia-65-amazon',
+  'fairphone-6-plus-amazon',
+  'xreal-one-pro-amazon',
+  'roborock-curv-2-amazon',
+  'dreame-x60-ultra-amazon',
+  'samsung-frame-50-amazon',
+  'beats-360-amazon',
+  'govee-uplighter-amazon',
+  'disney-hulu-bundle-hulu',
+  'apple-tv-6month-amazon',
+  'sonos-beam-2-amazon',
+  'pixel-11-pro-amazon',
+  'logitech-g-pro-x2-amazon',
+  'nintendo-eshop-200-costco',
+  'alexa-photo-frame-amazon',
+  'switchbot-fan-amazon',
+  'jbl-go-4-amazon',
+  'pixel-10a-amazon',
+  'fractal-scape-amazon',
+  'vantage-cardhaus',
+  'saros-playstation',
+  'pokopia-amazon',
+  'lego-mandalorian-n1-amazon',
+  'birdfy-feeder-metal-2-amazon',
+  'sharge-icemag-3-amazon',
+  'moft-tripod-wallet-amazon',
+  'elegoo-centauri-2-elegoo',
+  'hoto-screwdriver-kit-amazon',
+  'the90-gem-the90',
+  'reolink-doorbell-poe-amazon',
+  'airfly-se-amazon',
+  'eve-energy-plug-amazon',
+  'echo-time-amazon',
+  'govee-lamp-pro-jbl-amazon',
+  'control-resonant-playstation',
+  'donkey-kong-bananza-amazon',
+  'birdbuddy-pro-solar-amazon'
 ];
 const EXPECTED_VERDICTS = {
   'beats-studio-pro-walmart': 'event',
@@ -85,9 +144,37 @@ const EXPECTED_VERDICTS = {
   'alienware-aw2726dm-dell': 'low',
   'nex-playground-amazon': 'low',
   'airtag-2-amazon': 'low',
-  'oura-ring-5-oura': 'strong'
+  'oura-ring-5-oura': 'strong',
+  'sonos-play-amazon': 'event',
+  'acer-swift-air-14-bestbuy': 'event',
+  'pixel-buds-2a-amazon': 'event',
+  'dell-xps-13-dell': 'event',
+  'ghost-of-yotei-bestbuy': 'event',
+  'cmf-buds-2a-amazon': 'event',
+  'disney-hulu-bundle-hulu': 'event',
+  'sonos-beam-2-amazon': 'event',
+  'elegoo-centauri-2-elegoo': 'event'
 };
-const EXPECTED_CATEGORIES = ['Board games', 'Laptops', 'Streaming', 'TVs', 'Wearables'];
+const EXPECTED_CATEGORIES = [
+  '3D printing',
+  'Board games',
+  'Chargers',
+  'Cleaning',
+  'Gaming',
+  'Home',
+  'Home audio',
+  'Laptops',
+  'Lighting',
+  'Outdoors',
+  'Phone accessories',
+  'Phones',
+  'Streaming',
+  'Tools',
+  'TVs',
+  'Video games',
+  'VR',
+  'Wearables'
+];
 
 function fail(message) {
   throw new Error(`entry check: ${message}`);
@@ -142,11 +229,14 @@ async function auditCatalogue() {
   if (!saleWindow.includes('Cyber Monday')) {
     fail('sale window lost Cyber Monday');
   }
-  if (!verificationNote.includes('28 November 2026') || !verificationNote.includes('10:12 UTC')) {
+  if (!verificationNote.includes('167 prices') || !verificationNote.includes('28 November 2026') || !verificationNote.includes('11:34 UTC')) {
     fail('verification note lost its read date');
   }
 
   const checkedAt = moment(checkedOn, 'checkedOn');
+  if (checkedAt !== Date.parse('2026-11-28T11:34:00Z')) {
+    fail('catalogue check stamp drifted from the published proof');
+  }
   const report = assertClean(deals);
   const ids = deals.map((deal) => deal.id);
   const byId = new Map(deals.map((deal) => [deal.id, deal]));
@@ -156,10 +246,10 @@ async function auditCatalogue() {
   if (byId.size !== ids.length) {
     fail('duplicate deal ids');
   }
-  if (categories.size < 24 || stores.size < 17) {
+  if (categories.size < 37 || stores.size < 25) {
     fail(`thin coverage (${categories.size} categories, ${stores.size} stores)`);
   }
-  if (report.counts.low < 6 || report.counts.strong < 12 || report.counts.event < 30) {
+  if (report.counts.low < 6 || report.counts.strong < 12 || report.counts.event < 40) {
     fail(`too few evidenced deals (${JSON.stringify(report.counts)})`);
   }
   for (const category of EXPECTED_CATEGORIES) {
@@ -253,7 +343,7 @@ async function auditCatalogue() {
   if (deals.filter((deal) => deal.product.includes('AirPods Pro 3')).length !== 2) {
     fail('lost the cross-store AirPods comparison');
   }
-  return report;
+  return { ...report, count: deals.length };
 }
 
 function auditApp() {
@@ -278,7 +368,7 @@ function auditApp() {
       fail(`app/index.html lost #${id}`);
     }
   }
-  if (!markup.includes('110 checked offers')) {
+  if (!markup.includes('167 checked offers')) {
     fail('app/index.html lost the checked-offer count');
   }
   const appSource = readText(join(APP, 'app.js'));
@@ -415,6 +505,6 @@ auditShots();
 publish();
 
 console.log(
-  `Deal Ledger ready: ${catalogueReport.counts.low} lows, ${catalogueReport.counts.strong} strong prices, ` +
+  `Deal Ledger ready: ${catalogueReport.count} deals, ${catalogueReport.counts.low} lows, ${catalogueReport.counts.strong} strong prices, ` +
   `${catalogueReport.counts.event} event prices, first load ${loadReport.firstFiles} files / ${loadReport.firstGzip} gzip bytes.`
 );

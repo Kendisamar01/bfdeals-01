@@ -1,13 +1,15 @@
 import { deals as coreDeals, saleWindow as coreWindow } from './data.js';
 import { checkedOn as addedCheckedOn, extraDeals } from './extra-deals.js';
 import { checkedOn as curatedCheckedOn, curatedDeals, linkFixes } from './curated-deals.js';
+import { checkedOn as freshCheckedOn, freshDeals } from './fresh-deals.js';
+import { checkedOn as newlyCheckedOn, newDeals } from './new-deals.js';
 
 const repairedDeals = [...coreDeals, ...extraDeals].map((deal) => {
   const replacement = linkFixes[deal.id];
   return replacement ? { ...deal, url: replacement } : deal;
 });
 
-export const deals = Object.freeze([...repairedDeals, ...curatedDeals]);
-export const checkedOn = curatedCheckedOn > addedCheckedOn ? curatedCheckedOn : addedCheckedOn;
+export const deals = Object.freeze([...repairedDeals, ...curatedDeals, ...freshDeals, ...newDeals]);
+export const checkedOn = [addedCheckedOn, curatedCheckedOn, freshCheckedOn, newlyCheckedOn].sort().at(-1);
 export const saleWindow = coreWindow;
-export const verificationNote = 'Every price was read from a named deals source by 28 November 2026, 10:12 UTC. Each card shows when its price was checked and when its source was published, so an older report is never passed off as a fresh one. The five ABC short links were replaced with their canonical Amazon product pages.';
+export const verificationNote = 'All 167 prices were read from dated sources by 28 November 2026, 11:34 UTC. Every card names its source, check time and store link; confirm live prices at checkout.';

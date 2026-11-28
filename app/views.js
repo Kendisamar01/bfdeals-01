@@ -37,7 +37,15 @@ export function checkedTime(iso) {
 }
 
 function shortTime(iso) {
-  return utcStamp(iso, false);
+  const date = new Date(iso);
+  const pad = (part) => String(part).padStart(2, '0');
+  return `${pad(date.getUTCDate())} ${MONTHS[date.getUTCMonth()]} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}Z`;
+}
+
+function sourceTag(deal) {
+  const [name] = String(deal.source).split(' · ');
+  const [, month, day] = String(deal.sourceDate).split('-');
+  return `${name} · ${Number(day)} ${MONTHS[Number(month) - 1]}`;
 }
 
 function peerLinks(deal, lookup) {
@@ -54,7 +62,7 @@ function cardFooter(deal) {
   return `<div class="card-foot">
       <a class="store-link" href="${safe(deal.url)}" target="_blank" rel="noopener noreferrer">Check at ${safe(deal.store)} ↗</a>
       <a class="source-link" href="${safe(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer">Receipt ↗</a>
-      <button type="button" data-detail-id="${safe(deal.id)}">Details + score</button>
+      <button type="button" data-detail-id="${safe(deal.id)}">Details</button>
     </div>`;
 }
 
@@ -79,7 +87,7 @@ export function renderCard(deal, lookup = new Map()) {
     </div>
     <p class="why"><b>${safe(verdict.title)} — why it matters:</b> ${safe(deal.evidence)}</p>
     <div class="proof-line">
-      <span>Read from ${safe(deal.source)}</span>
+      <span>Read from ${safe(sourceTag(deal))}</span>
       <span>Checked ${safe(shortTime(deal.checked))}</span>
     </div>
     <div class="condition-line">

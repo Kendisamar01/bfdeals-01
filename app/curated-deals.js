@@ -3,11 +3,11 @@ const VERGE = 'https://www.theverge.com/gadgets/1039190/best-black-friday-2026-d
 export const checkedOn = '2026-11-28T10:12:00Z';
 
 export const linkFixes = Object.freeze({
-  'kindle-paperwhite-amazon': 'https://www.amazon.com/dp/B0cEymRcI',
-  'jbl-tune-buds-amazon': 'https://www.amazon.com/dp/B0canKkla',
-  'ring-doorbell-2k-amazon': 'https://www.amazon.com/dp/B07bXnOWP',
-  'beats-studio-buds-plus-amazon': 'https://www.amazon.com/dp/B040NNZfT',
-  'blink-outdoor-4-amazon': 'https://www.amazon.com/dp/B04VRTuNK'
+  'kindle-paperwhite-amazon': 'https://www.amazon.com/dp/B0CFPTK5JG',
+  'jbl-tune-buds-amazon': 'https://www.amazon.com/dp/B0C1QWWZR4',
+  'ring-doorbell-2k-amazon': 'https://www.amazon.com/dp/B0FHJ7TKZM',
+  'beats-studio-buds-plus-amazon': 'https://www.amazon.com/dp/B0C2W1KLSS',
+  'blink-outdoor-4-amazon': 'https://www.amazon.com/dp/B0B1N7LJD3'
 });
 
 function offer(fields) {

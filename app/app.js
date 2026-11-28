@@ -76,13 +76,19 @@ export async function start() {
   chooseIfPresent(fields.sort, params.get('sort') ?? 'score', 'score');
   fields.search.value = params.get('q') ?? '';
 
-  categoryQuick.append(makeButton('All categories', { 'data-quick-category': '' }));
-  for (const entry of categoryCounts(catalog, 7)) {
-    categoryQuick.append(makeButton(`${entry.name} (${entry.count})`, { 'data-quick-category': entry.name }));
+  categoryQuick.append(makeButton('all', { 'data-quick-category': '' }));
+  for (const entry of categoryCounts(catalog, 6)) {
+    categoryQuick.append(makeButton(entry.name, {
+      'data-quick-category': entry.name,
+      title: `${entry.count} checked offers`
+    }));
   }
-  storeQuick.append(makeButton('All stores', { 'data-quick-store': '' }));
-  for (const entry of storeCounts(catalog, 6)) {
-    storeQuick.append(makeButton(`${entry.name} (${entry.count})`, { 'data-quick-store': entry.name }));
+  storeQuick.append(makeButton('all', { 'data-quick-store': '' }));
+  for (const entry of storeCounts(catalog, 5)) {
+    storeQuick.append(makeButton(entry.name, {
+      'data-quick-store': entry.name,
+      title: `${entry.count} checked offers`
+    }));
   }
 
   const widestCut = Math.max(...catalog.map(discountPercent));

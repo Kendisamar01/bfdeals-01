@@ -185,7 +185,7 @@ try {
     await page.screenshot({
       path: join(ROOT, 'screenshots', shot.file),
       type: 'jpeg',
-      quality: 82,
+      quality: 76,
       fullPage: false
     });
     if (errors.length) {
@@ -203,14 +203,14 @@ try {
   await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
   await visit(page, '');
 
-  await page.type('#search', 'AirPods');
+  await page.type('#search', 'AirPods Pro 3');
   await page.waitForFunction(() => document.querySelectorAll('.deal-card').length === 2);
   const searchResult = await page.evaluate(() => ({
     count: Number(document.querySelector('#result-count').textContent),
     text: document.querySelector('.deal-card').innerText,
     url: location.search
   }));
-  if (searchResult.count !== 2 || !searchResult.text.includes('AirPods') || !searchResult.text.toLowerCase().includes('was') || !searchResult.url.includes('q=AirPods')) {
+  if (searchResult.count !== 2 || !searchResult.text.includes('AirPods') || !searchResult.text.toLowerCase().includes('was') || !searchResult.url.includes('q=AirPods+Pro+3')) {
     throw new Error('search did not find both checked AirPods stores');
   }
 
