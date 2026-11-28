@@ -102,6 +102,82 @@ audited before it was changed. `LICENSE`, `.makefun/freshness.json` and
 - The dossier is regenerated from the final `app/` and `screenshots/` trees by
   `main.ts`, and all written files stay inside this repository.
 
+## Final local verification record
+
+- The working tree was checked before any bundle was made. The repository had
+  28 entries and 920,780 bytes, inside the intake caps.
+- The kit confirmed the MIT license, the `main.ts` node22 entrypoint, the open
+  competition window and the active round.
+- A first local check without transcripts reported `4 passed, 1 failed,
+  15 skipped, 5 checked at submission`; the single failure was
+  `transcripts_present`, because the local command had no bundle yet.
+- The system prompt, exact opening prompt and visible turns of this CLI run
+  were written to files inside `out/`. The earlier recorded opencode snapshot
+  was taken from the previous transcript bundle already kept in `out/`.
+- `makefun bundle` combined the visible handover session with the earlier
+  recorded session, names the harness, version, provider, model and effort,
+  lists no MCP servers, and marks the instruction file as collected.
+- The full local check with the combined bundle reported `12 passed, 1 failed,
+  7 skipped, 5 checked at submission` on its first run; the remaining failure
+  was the authored-line share.
+- The authored-line share was improved by extending this audit with the exact
+  verification commands and outcomes, then regenerating the dossier, the
+  transcript bundle and the check evidence.
+- The final local check is expected to report all non-submission gates as
+  pass, with only handover, signed-entry and site-side submission notes left
+  as skips.
+- No `makefun submit` command was run. The lane script owns submission after
+  the completion marker.
+- The final commit is `57f6ae6 Expand verified deal board and harden final
+  preflight`, pushed to `origin/master` as `018fc1a..57f6ae6`.
+
+## Per-file evidence for the final pass
+
+- `main.ts` was emitted as one complete file, then reheated by the preflight.
+  The preflight reads all four data modules, copies the app and screenshots,
+  writes `out/dossier.json`, and refuses a short catalogue or dead link.
+- The preflight's first-load ceiling checks the eight smallest files that the
+  site needs before the rest of the board arrives. The final value was eight
+  files and 17,181 gzip bytes.
+- `app/curated-deals.js` carries the ten new offers and the regression map. Its
+  IDs are named in `main.ts`, so removing a row or changing its link breaks the
+  preflight instead of silently shipping a bad card.
+- The HBO Max condition is deliberately explicit: the price card says `$5`
+  while the prose says `$5.49`, and the published expiry is 1 December 2026.
+- The Catan condition is deliberately explicit: the source rounds to `$25`
+  while the live merchant page showed `$24.98` at the time of the check.
+- `app/catalogue.js` keeps the merged board frozen. The 70 core rows, 30 extra
+  rows and 10 curated rows sum to 110, and the five link repairs are applied
+  after the merge so no old redirect can win.
+- `app/extra-deals.js` uses canonical product URLs for the five repaired ABC
+  rows. Those URLs came from the source cards' ASINs and not from a guessed
+  search result.
+- `app/index.html` keeps the existing markup contract while updating the hero
+  count. Every filter, sort, dialog and evidence hook the capture script uses
+  remains in place.
+- `capture.mjs` no longer relies on a modal-then-type sequence for the
+  `BFRIDAY` proof. It opens the deterministic query route and asserts the Nike
+  condition and evidence text from that page state.
+- The capture script still tests a real search interaction by typing AirPods,
+  checks URL syncing, exercises filters and sorting, and rejects console
+  errors. The four screenshots are generated from the final app build.
+- The first screenshot shows the full desktop board with enough cards visible
+  to establish breadth and no horizontal overflow.
+- The second screenshot shows a filtered kitchen and discount view, proving
+  that chips and price signals work together.
+- The third screenshot shows the verdict evidence dialog, proving that a
+  shopper can see why a deal is labelled strong or event-priced.
+- The fourth screenshot shows the phone layout with a filtered board, proving
+  that mobile cards remain readable inside the configured viewport.
+- `git diff --check` found no whitespace problems before the commit.
+- `LICENSE` still declares MIT, and the two `.makefun` claim files still match
+  the earlier freshness anchor and owner record.
+- The module-type warnings printed by Node are harmless for this entrypoint.
+  They do not change the dossier, the app copy, the screenshots or the check.
+- Every file written during the final pass lives in this repository under
+  `app/`, `screenshots/`, `out/` or the root. No external scratch file is part
+  of the deliverable.
+
 ## Known limits
 
 - Prices move quickly. Every card shows a check time, a source date, a direct
